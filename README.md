@@ -1,18 +1,40 @@
-# SentinelIQ: Real-Time Incident Intelligence Platform
+# SentinelIQ
 
-### Windows live demo
+Trace a burst of slow requests from individual service events to a correlated incident. The React dashboard displays latency, error rates and the events behind each alert.
+
+[Watch the recorded demo](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webm) · [Full-size screenshot](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webp) · [Portfolio](https://alokramtekeportfolio.vercel.app/#sentineliq) · [Automated checks](https://github.com/alok4127/SentinelIQ/actions/workflows/ci.yml)
+
+[![SentinelIQ latency, event volume and correlated incidents during a simulated service failure](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webp)](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webm)
+
+## Explore the implementation
+
+A local cascading-failure drill submitted 18 batches of eight simulated events. All 144 were accepted by the ingestion API. This checks acceptance only. It does not establish throughput or recovery after a crash.
+
+The API stores the receipt and pending work together. A single Server-Sent Events connection per browser tab distinguishes new arrivals from updates that are ready to query.
+
+**Demo scope.** Use the local development setup with synthetic traffic. See [known issues](KNOWN-ISSUES.md) for the production and recovery checks still outstanding.
+
+```mermaid
+flowchart TD
+    A[Telemetry batch] --> B[Validate and deduplicate]
+    B --> C[Persist receipt and outbox entry]
+    C --> D{Delivery mode}
+    D -->|Local| E[Normalize events]
+    D -->|Broker| F[Kafka]
+    F --> E
+    E --> G[Detect anomalies and correlate incidents]
+    G --> H[Dashboard refresh via SSE]
+```
+
+[Ingestion service](backend/src/main/java/io/sentineliq/application/service/EventIngestionService.java) · [Outbox](backend/src/main/java/io/sentineliq/application/pipeline/EventOutbox.java) · [Ingestion tests](backend/src/test/java/io/sentineliq/EventIngestionServiceTest.java)
+
+## Run a local demo on Windows
 
 With Docker Desktop running Linux containers, double-click **Start-Live-Demo.cmd** in this folder. It needs Python 3, current Docker Compose with support for `!override` and `!reset`, and permission to build images and pull dependencies. The first build can take several minutes. Only the dashboard is published, on a dynamically assigned loopback port. This is a local development environment with development permissions.
 
 The launcher checks migrations and write readiness, looks for two distinct runtime samples in the API and PostgreSQL, and verifies that a new normalization notification has a committed event. It checks all four analytics windows before opening the dashboard in Brave or the default browser. **Backend runtime** shows database query latency and JVM heap usage, sampled about every five seconds. Use **Open simulator** to generate synthetic service traffic for the live event feed and charts. An empty incident list is normal for a healthy new stack.
 
 Press Enter in the launcher to stop the demo containers. Each run creates fresh named volumes and retains them for inspection. The printed evidence directory contains the check log and startup output, with service logs collected during shutdown. If the first Docker version check fails, the launcher exits before creating that directory. The separate broker outage test uses `--run`, away from the interactive demo.
-
-> **Distributed Systems • Observability • Statistical Anomaly Detection • Automated Correlation**
-
-SentinelIQ is a real-time incident intelligence platform built for SREs, platform engineers, and software architects. Rather than displaying passive charts, SentinelIQ ingests distributed application telemetry, performs rolling statistical anomaly detection, correlates related multi-service signals using transparent weighted evidence, and explains exactly *why* an incident was created.
-
----
 
 ## 1. System Architecture & Event Flow
 
