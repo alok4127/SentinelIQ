@@ -1,0 +1,31 @@
+# Dependency installs and generated builds
+/frontend/node_modules/
+/frontend/dist/
+/backend/target/
+*.class
+*.tsbuildinfo
+__pycache__/
+*.py[cod]
+
+# Local data, logs, credentials, IDE and tool state
+/data/
+/backend/data/
+.local/
+*.log
+*.mv.db
+*.trace.db
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+/.vscode/
+/.idea/
+/.github/modernize/
+
+# Local-only design comparison and archives
+/SentinelIQ-Theme-Preview.html
+*.zip

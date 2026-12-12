@@ -1,0 +1,33 @@
+spring:
+  config:
+    import: classpath:application-compose-local.yml
+server:
+  address: 0.0.0.0
+  port: 8443
+  forward-headers-strategy: none
+  ssl:
+    enabled: true
+    client-auth: need
+    enabled-protocols: TLSv1.3,TLSv1.2
+    certificate: file:/run/secrets/server-chain.pem
+    certificate-private-key: file:/run/secrets/server-key.pem
+    trust-certificate: file:/run/secrets/client-ca.pem
+management:
+  server:
+    address: 127.0.0.1
+    port: 8081
+    ssl:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+sentineliq:
+  security:
+    origin: ${SENTINELIQ_PUBLIC_ORIGIN}
+    grants-file: /run/secrets/client-grants.json
+  cors:
+    allowed-origins: ${SENTINELIQ_PUBLIC_ORIGIN}

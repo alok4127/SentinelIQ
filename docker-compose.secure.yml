@@ -1,0 +1,38 @@
+# Requires Docker Compose 2.24.4+ and operator-provisioned PEM credentials.
+services:
+  postgres:
+    ports: !reset []
+  redis:
+    ports: !reset []
+  kafka:
+    ports: !reset []
+  backend:
+    ports: !reset []
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SENTINELIQ_PUBLIC_ORIGIN: ${SENTINELIQ_PUBLIC_ORIGIN:?Set the exact HTTPS origin}
+      CORS_ALLOWED_ORIGINS: ${SENTINELIQ_PUBLIC_ORIGIN}
+    secrets:
+      - source: server_chain
+        target: server-chain.pem
+      - source: server_key
+        target: server-key.pem
+      - source: client_ca
+        target: client-ca.pem
+      - source: client_grants
+        target: client-grants.json
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
+  frontend:
+    ports: !override
+      - "127.0.0.1:8443:8443"
+    command: ["nginx", "-c", "/etc/nginx/tls-stream.conf", "-g", "daemon off;"]
+secrets:
+  server_chain:
+    file: ${SENTINELIQ_SERVER_CHAIN:?Set server certificate chain path}
+  server_key:
+    file: ${SENTINELIQ_SERVER_KEY:?Set private key path}
+  client_ca:
+    file: ${SENTINELIQ_CLIENT_CA:?Set client trust anchor path}
+  client_grants:
+    file: ${SENTINELIQ_CLIENT_GRANTS:?Set client grants path}
