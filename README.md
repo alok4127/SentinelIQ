@@ -2,9 +2,9 @@
 
 Trace a burst of slow requests from individual service events to a correlated incident. The React dashboard displays latency, error rates and the events behind each alert.
 
-[Watch the recorded demo](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webm) · [Full-size screenshot](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webp) · [Portfolio](https://alokramtekeportfolio.vercel.app/#sentineliq) · [Automated checks](https://github.com/alok4127/SentinelIQ/actions/workflows/ci.yml)
+[Watch the 15-second UI demo with simulated data](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webm?v=e75866e8) · [Full-size screenshot](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webp?v=497f4110) · [Portfolio](https://alokramtekeportfolio.vercel.app/#sentineliq) · [Automated checks](https://github.com/alok4127/SentinelIQ/actions/workflows/ci.yml)
 
-[![SentinelIQ latency, event volume and correlated incidents during a simulated service failure](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webp)](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webm)
+[![SentinelIQ latency, event volume and correlated incidents during a simulated service failure](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webp?v=497f4110)](https://alokramtekeportfolio.vercel.app/assets/demos/sentineliq.webm?v=e75866e8)
 
 ## Explore the implementation
 
