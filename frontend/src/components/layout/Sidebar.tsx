@@ -73,6 +73,7 @@ export const Sidebar: React.FC = () => {
           {(!sidebarCollapsed || mobileMenuOpen) && (
             <div className="truncate">
               <span className="console-brand text-text-primary">
+                <ShieldAlert aria-hidden="true" size={20} />
                 Sentinel IQ
               </span>
             </div>
