@@ -2,7 +2,7 @@
 FROM node:24-alpine AS builder
 WORKDIR /app
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY frontend/index.html frontend/*.json frontend/*.js frontend/*.ts ./
 COPY frontend/src ./src
 RUN npm test -- --maxWorkers=2 --testTimeout=15000

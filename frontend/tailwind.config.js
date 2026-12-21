@@ -1,13 +1,4 @@
 /** @type {import('tailwindcss').Config} */
-function withOpacity(variableName) {
-  return ({ opacityValue }) => {
-    if (opacityValue !== undefined) {
-      return `rgba(var(${variableName}), ${opacityValue})`;
-    }
-    return `rgb(var(${variableName}))`;
-  };
-}
-
 export default {
   content: [
     "./index.html",
@@ -17,21 +8,21 @@ export default {
   theme: {
     extend: {
       colors: {
-        canvas: withOpacity('--color-canvas-rgb'),
-        sidebar: withOpacity('--color-sidebar-rgb'),
-        surface: withOpacity('--color-surface-rgb'),
-        raised: withOpacity('--color-raised-rgb'),
-        border: withOpacity('--color-border-rgb'),
-        'border-hover': withOpacity('--color-border-hover-rgb'),
-        'text-primary': withOpacity('--color-text-primary-rgb'),
-        'text-secondary': withOpacity('--color-text-secondary-rgb'),
-        'text-muted': withOpacity('--color-text-muted-rgb'),
-        'accent-primary': withOpacity('--color-accent-primary-rgb'),
-        'accent-secondary': withOpacity('--color-accent-secondary-rgb'),
-        success: withOpacity('--color-success-rgb'),
-        warning: withOpacity('--color-warning-rgb'),
-        critical: withOpacity('--color-critical-rgb'),
-        info: withOpacity('--color-info-rgb'),
+        canvas: 'rgb(var(--color-canvas-rgb))',
+        sidebar: 'rgb(var(--color-sidebar-rgb))',
+        surface: 'rgb(var(--color-surface-rgb))',
+        raised: 'rgb(var(--color-raised-rgb))',
+        border: 'rgb(var(--color-border-rgb))',
+        'border-hover': 'rgb(var(--color-border-hover-rgb))',
+        'text-primary': 'rgb(var(--color-text-primary-rgb))',
+        'text-secondary': 'rgb(var(--color-text-secondary-rgb))',
+        'text-muted': 'rgb(var(--color-text-muted-rgb))',
+        'accent-primary': 'rgb(var(--color-accent-primary-rgb))',
+        'accent-secondary': 'rgb(var(--color-accent-secondary-rgb))',
+        success: 'rgb(var(--color-success-rgb))',
+        warning: 'rgb(var(--color-warning-rgb))',
+        critical: 'rgb(var(--color-critical-rgb))',
+        info: 'rgb(var(--color-info-rgb))',
         'chart-teal': 'var(--chart-teal)',
         'chart-coral': 'var(--chart-coral)',
         'chart-blue': 'var(--chart-blue)',

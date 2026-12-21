@@ -24,7 +24,7 @@ jobs:
       - run: python3 docs/engineering/verification/scan-secrets.py
       - run: python3 docs/engineering/verification/check-secure-compose.py
       - run: sh -n infra/backup/postgres-backup.sh
-      - run: npm ci --prefix frontend
+      - run: npm ci --ignore-scripts --prefix frontend
       - run: npm audit --prefix frontend --audit-level=high
       - run: npm test --prefix frontend
       - run: npm run build --prefix frontend
@@ -50,7 +50,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: npm ci --prefix frontend
+      - run: npm ci --ignore-scripts --prefix frontend
       - run: npm run build --prefix frontend
       - run: mvn -B -ntp -f backend/pom.xml -DskipTests package
       - run: python docs/engineering/verification/windows_recovery.py
@@ -66,8 +66,7 @@ jobs:
           node-version: 24
       - working-directory: frontend
         run: |
-          npm ci
-          npm install --no-save --package-lock=false @playwright/test@1.66.0 @axe-core/playwright@4.14.1
+          npm ci --ignore-scripts
           npx playwright install --with-deps chromium
       - run: python3 docs/engineering/verification/compose-recovery.py --run --screenshots
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -86,8 +85,9 @@ jobs:
           persist-credentials: false
       - name: Scan repository and images
         run: |
-          # Secret detection uses the local files. Maven advisories are checked on the packaged JAR above.
-          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan --scanners secret --exit-code 1 /src
+          # Scan every source file for secrets without resolving Maven packages here.
+          # The verify job audits the packaged JAR and the image scans include all library types.
+          docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan --pkg-types os --scanners secret --exit-code 1 /src
           export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
           docker compose build --pull
           mkdir -p "$RUNNER_TEMP/trivy-cache"

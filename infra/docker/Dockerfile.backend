@@ -1,7 +1,7 @@
 FROM node:24-alpine AS console
 WORKDIR /workspace/frontend
 COPY frontend/package*.json ./
-RUN npm ci
+RUN npm ci --ignore-scripts
 COPY frontend/index.html frontend/*.json frontend/*.js frontend/*.ts ./
 COPY frontend/src ./src
 RUN npm test -- --maxWorkers=2 --testTimeout=15000
@@ -21,11 +21,11 @@ USER root
 # Match the patched compression libraries used by the Spring client.
 RUN apk upgrade --no-cache \
     && rm /opt/kafka/libs/lz4-java-1.11.2.jar /opt/kafka/libs/snappy-java-1.1.10.7.jar
-COPY --from=builder --chmod=0644 /root/.m2/repository/at/yawk/lz4/lz4-java/1.11.4/lz4-java-1.11.4.jar /opt/kafka/libs/lz4-java-1.11.4.jar
-COPY --from=builder --chmod=0644 /root/.m2/repository/org/xerial/snappy/snappy-java/1.1.10.9/snappy-java-1.1.10.9.jar /opt/kafka/libs/snappy-java-1.1.10.9.jar
+COPY --from=builder --chmod=0644 /root/.m2/repository/at/yawk/lz4/lz4-java/1.16.0/lz4-java-1.16.0.jar /opt/kafka/libs/lz4-java-1.16.0.jar
+COPY --from=builder --chmod=0644 /root/.m2/repository/org/xerial/snappy/snappy-java/1.1.10.12/snappy-java-1.1.10.12.jar /opt/kafka/libs/snappy-java-1.1.10.12.jar
 RUN printf '%s\n' \
-    "58c8e0b813960d2a248e050c353baea73139b48a2ffc55382d42c69707e17325  /opt/kafka/libs/lz4-java-1.11.4.jar" \
-    "35228628442e4b9797681c7cbd3b26594f6da3379159dbd0cb07094ed3aece0d  /opt/kafka/libs/snappy-java-1.1.10.9.jar" | sha256sum -c -
+    "512cb85a9a0bc75c3b59ae469dd31506505924b48531a0ed3e1ba271cb2aee1e  /opt/kafka/libs/lz4-java-1.16.0.jar" \
+    "1c03ce77b3f2e926c25a952612e372404d80bc88c6c8052bede964804fabd732  /opt/kafka/libs/snappy-java-1.1.10.12.jar" | sha256sum -c -
 USER appuser
 
 # Application runtime
