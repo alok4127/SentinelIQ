@@ -15,7 +15,20 @@ COPY backend/src ./src
 COPY --from=console /workspace/frontend/dist /workspace/frontend/dist
 RUN apk add --no-cache maven && mvn -B -ntp verify
 
-# Stage 2: Runtime
+# Reuse the client build rather than downloading the same JARs a second time.
+FROM apache/kafka:4.4.0 AS broker
+USER root
+# Match the patched compression libraries used by the Spring client.
+RUN apk upgrade --no-cache \
+    && rm /opt/kafka/libs/lz4-java-1.11.2.jar /opt/kafka/libs/snappy-java-1.1.10.7.jar
+COPY --from=builder --chmod=0644 /root/.m2/repository/at/yawk/lz4/lz4-java/1.11.4/lz4-java-1.11.4.jar /opt/kafka/libs/lz4-java-1.11.4.jar
+COPY --from=builder --chmod=0644 /root/.m2/repository/org/xerial/snappy/snappy-java/1.1.10.9/snappy-java-1.1.10.9.jar /opt/kafka/libs/snappy-java-1.1.10.9.jar
+RUN printf '%s\n' \
+    "58c8e0b813960d2a248e050c353baea73139b48a2ffc55382d42c69707e17325  /opt/kafka/libs/lz4-java-1.11.4.jar" \
+    "35228628442e4b9797681c7cbd3b26594f6da3379159dbd0cb07094ed3aece0d  /opt/kafka/libs/snappy-java-1.1.10.9.jar" | sha256sum -c -
+USER appuser
+
+# Application runtime
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 RUN apk upgrade --no-cache && addgroup -S sentineliq && adduser -S sentineliq -G sentineliq
