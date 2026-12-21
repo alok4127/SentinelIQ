@@ -16,7 +16,6 @@ import io.sentineliq.application.pipeline.CommitActions;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-import java.util.concurrent.locks.ReentrantLock;
 import java.time.Instant;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -50,7 +49,7 @@ public class AnomalyDetectionEngine {
     private final Map<String, SlidingMetricTracker> metricTrackers = new ConcurrentHashMap<>();
     private final Map<String, Instant> lastAnomalyDeclared = new ConcurrentHashMap<>();
 
-    private final Map<String, ReentrantLock> serviceLocks = new ConcurrentHashMap<>();
+    private final Map<String, ServiceWindow> serviceWindows = new ConcurrentHashMap<>();
 
     public AnomalyDetectionEngine(
             AnomalyRepository anomalyRepository,
@@ -63,20 +62,41 @@ public class AnomalyDetectionEngine {
 
     public void evaluateEvent(EventEntity event, Map<String, Object> attributes) {
         String service = event.getService();
-        ReentrantLock lock = serviceLocks.computeIfAbsent(service, ignored -> new ReentrantLock());
-        boolean releaseHere = true;
-        lock.lock();
-        try {
-            if (TransactionSynchronizationManager.isSynchronizationActive()) {
-                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-                    @Override public void afterCompletion(int status) { lock.unlock(); }
-                });
-                // Transfer responsibility only after successful registration.
-                releaseHere = false;
+        serviceWindows.computeIfAbsent(service, ignored -> new ServiceWindow())
+                .evaluate(() -> observe(event, attributes, service));
+    }
+
+    // The JVM monitor only protects evaluation and the pending count. No lock is
+    // handed off to Spring or held by the caller after this method returns.
+    private static final class ServiceWindow {
+        private Thread publisher;
+        private int pending;
+
+        synchronized void evaluate(Runnable observation) {
+            while (pending > 0 && publisher != Thread.currentThread()) {
+                try {
+                    wait();
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("Interrupted waiting for metric publication", interrupted);
+                }
             }
-            observe(event, attributes, service);
-        } finally {
-            if (releaseHere) lock.unlock();
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
+                // Register first. A registration failure cannot strand a waiting service.
+                TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                    @Override public void afterCompletion(int status) { complete(); }
+                });
+                publisher = Thread.currentThread();
+                pending++;
+            }
+            observation.run();
+        }
+
+        private synchronized void complete() {
+            if (--pending == 0) {
+                publisher = null;
+                notifyAll();
+            }
         }
     }
 
