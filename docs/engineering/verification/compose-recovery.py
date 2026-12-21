@@ -102,8 +102,10 @@ def run(config_only, demo=False, screenshots=False):
                 (result.stdout + result.stderr).replace(env["POSTGRES_PASSWORD"], "[redacted]"), encoding="utf-8")
         if result.returncode:
             if args[0] == "up":
-                errors = [line for line in result.stdout.splitlines() if "[ERROR]" in line]
-                for line in errors[:6]:
+                # BuildKit writes diagnostics to either stream, depending on the Compose version.
+                errors = [line for line in (result.stdout + result.stderr).splitlines()
+                          if any(marker in line for marker in ("[ERROR]", "FAIL ", "Error:", "error TS", "npm error"))]
+                for line in errors[:12]:
                     print(line.replace(env["POSTGRES_PASSWORD"], "[redacted]"), flush=True)
                 print("Full build output:", evidence / "startup.log", flush=True)
             raise RuntimeError(result.stderr[-2000:].replace(env["POSTGRES_PASSWORD"], "[redacted]"))
