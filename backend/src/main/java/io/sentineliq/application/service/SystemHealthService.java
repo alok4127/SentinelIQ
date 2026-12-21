@@ -7,7 +7,9 @@ import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.DescribeClusterOptions;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.SpringBootVersion;
+import org.springframework.boot.health.contributor.Health;
 import org.springframework.boot.health.contributor.Status;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -68,6 +70,18 @@ public class SystemHealthService {
         this.sseBroadcasterService = sseBroadcasterService;
     }
 
+    // Dashboard GETs only read this snapshot. Actuator readiness still probes on demand.
+    private record Probe(Health result, long elapsedMs, long completedAt) {}
+    private volatile Probe lastProbe;
+
+    @Scheduled(fixedDelay = 10000)
+    void refreshDatabaseHealth() {
+        long start = System.nanoTime();
+        Health result = database.health();
+        long end = System.nanoTime();
+        lastProbe = new Probe(result, (end - start) / 1_000_000, end);
+    }
+
     public SystemHealthDto getHealth() {
         SystemHealthDto health = new SystemHealthDto();
         Instant now = Instant.now();
@@ -82,16 +96,17 @@ public class SystemHealthService {
         ));
 
         // 2. Active Database Status (Detect H2 vs PostgreSQL)
-        long dbStart = System.currentTimeMillis();
-        var result = database.health();
+        Probe probe = lastProbe;
+        boolean fresh = probe != null && System.nanoTime() - probe.completedAt() < 30_000_000_000L;
+        var result = fresh ? probe.result() : Health.unknown().withDetail("storage", "Database").build();
         var details = result.getDetails();
         boolean writable = Status.UP.equals(result.getStatus());
         boolean connected = Boolean.TRUE.equals(details.get("connected"));
         String detectedDb = (String) details.get("storage");
-        String dbMessage = writable ? "Receipt insert and rollback succeeded"
+        String dbMessage = !fresh ? "Waiting for a current readiness check" : writable ? "Receipt insert and rollback succeeded"
                 : connected ? "Connected; receipt write check failed" : "Connectivity check failed";
         health.setPostgresql(new SystemHealthDto.ComponentStatus(writable ? "UP" : "DOWN",
-                detectedDb + " - " + dbMessage, System.currentTimeMillis() - dbStart));
+                detectedDb + " - " + dbMessage, fresh ? probe.elapsedMs() : null));
 
         boolean isKafka = pipelineDispatcher.isKafkaEnabled();
         if (isKafka) {

@@ -154,7 +154,7 @@ public class IncidentLifecycleService {
                 "Status transitioned from " + previousStatus + " to " + incident.getStatus() + " by " + user);
 
         notifyAfterCommit("INCIDENT_ACKNOWLEDGED", incident);
-        log.info("Incident {} ACKNOWLEDGED", id.replaceAll("[\\r\\n]", "_"));
+        log.info("Incident ACKNOWLEDGED");
 
         return getIncidentDetail(id);
     }
@@ -180,7 +180,7 @@ public class IncidentLifecycleService {
                 "Status transitioned from " + previousStatus + " to INVESTIGATING by " + user);
 
         notifyAfterCommit("INCIDENT_INVESTIGATING", incident);
-        log.info("Incident {} marked as INVESTIGATING", id.replaceAll("[\\r\\n]", "_"));
+        log.info("Incident marked as INVESTIGATING");
 
         return getIncidentDetail(id);
     }
@@ -206,7 +206,7 @@ public class IncidentLifecycleService {
                 "Status transitioned from " + previousStatus + " to RESOLVED by " + user);
 
         notifyAfterCommit("INCIDENT_RESOLVED", incident);
-        log.info("Incident {} RESOLVED", id.replaceAll("[\\r\\n]", "_"));
+        log.info("Incident RESOLVED");
 
         return getIncidentDetail(id);
     }
@@ -231,7 +231,7 @@ public class IncidentLifecycleService {
                 "Incident reopened by " + user + ". Status transitioned from RESOLVED to OPEN");
 
         notifyAfterCommit("INCIDENT_REOPENED", incident);
-        log.info("Incident {} REOPENED", id.replaceAll("[\\r\\n]", "_"));
+        log.info("Incident REOPENED");
 
         return getIncidentDetail(id);
     }

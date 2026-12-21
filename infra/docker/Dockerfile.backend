@@ -13,7 +13,9 @@ WORKDIR /workspace/backend
 COPY backend/pom.xml .
 COPY backend/src ./src
 COPY --from=console /workspace/frontend/dist /workspace/frontend/dist
-RUN apk add --no-cache maven && mvn -B -ntp verify
+# Honour transient repository rate limits without retrying failed tests.
+RUN apk add --no-cache maven && mvn -B -ntp -Dmaven.wagon.http.retryHandler.count=4 \
+    -Daether.transport.http.retryHandler.count=4 -Daether.transport.http.retryHandler.intervalMax=60000 verify
 
 # Reuse the client build rather than downloading the same JARs a second time.
 FROM apache/kafka:4.4.0 AS broker

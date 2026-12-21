@@ -55,7 +55,7 @@ public class SimulatorEngine {
         eventsEmitted.set(0);
         running.set(true);
 
-        log.info("Starting simulator: scenario={}, rate={} eps, duration={}s", currentScenario.replaceAll("[\\r\\n]", "_"), currentRate, currentDuration);
+        log.info("Starting simulator: rate={} eps, duration={}s", currentRate, currentDuration);
 
         simulationTask = scheduler.scheduleAtFixedRate(this::tick, 0, 1, TimeUnit.SECONDS);
 
