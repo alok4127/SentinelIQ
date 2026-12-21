@@ -1,0 +1,6 @@
+FROM postgres:16-alpine
+# The entrypoint only uses gosu to drop privileges to postgres.
+RUN apk upgrade --no-cache && apk add --no-cache su-exec \
+    && sed -i 's/exec gosu postgres /exec su-exec postgres /' /usr/local/bin/docker-entrypoint.sh \
+    && grep -q 'exec su-exec postgres ' /usr/local/bin/docker-entrypoint.sh \
+    && rm /usr/local/bin/gosu

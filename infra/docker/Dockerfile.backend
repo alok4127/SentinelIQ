@@ -18,7 +18,7 @@ RUN apk add --no-cache maven && mvn -B -ntp verify
 # Stage 2: Runtime
 FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
-RUN addgroup -S sentineliq && adduser -S sentineliq -G sentineliq
+RUN apk upgrade --no-cache && addgroup -S sentineliq && adduser -S sentineliq -G sentineliq
 COPY --from=builder /workspace/backend/target/sentineliq-backend-1.0.0.jar app.jar
 USER sentineliq
 EXPOSE 8080 8443

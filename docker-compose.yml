@@ -6,7 +6,9 @@ x-logging: &logging
 
 services:
   postgres:
-    image: postgres:16-alpine
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.postgres
     restart: unless-stopped
     logging: *logging
     environment:
@@ -24,7 +26,9 @@ services:
       retries: 5
 
   redis:
-    image: redis:7-alpine
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.redis
     restart: unless-stopped
     logging: *logging
     ports:
@@ -38,7 +42,9 @@ services:
       retries: 5
 
   kafka:
-    image: confluentinc/cp-kafka:7.5.3
+    build:
+      context: .
+      dockerfile: infra/docker/Dockerfile.kafka
     restart: unless-stopped
     logging: *logging
     ports:
@@ -60,7 +66,7 @@ services:
       KAFKA_LOG_DIRS: '/var/lib/kafka/data'
       CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
     healthcheck:
-      test: ["CMD", "kafka-topics", "--bootstrap-server", "kafka:9092", "--list"]
+      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
       interval: 15s
       timeout: 10s
       retries: 8

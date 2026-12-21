@@ -8,11 +8,14 @@ COPY frontend/src ./src
 RUN npm test -- --maxWorkers=2 --testTimeout=15000
 RUN npm run build
 
-# Stage 2: Serve with Nginx
-FROM nginxinc/nginx-unprivileged:stable-alpine
+# Stage 2: use a matched nginx/stream pair from Alpine's package repository.
+FROM alpine:3.25
+RUN apk upgrade --no-cache && apk add --no-cache nginx nginx-mod-stream
 COPY --from=builder /app/dist /usr/share/nginx/html
+COPY infra/nginx/http.conf /etc/nginx/nginx.conf
 COPY infra/nginx/nginx.conf /etc/nginx/conf.d/default.conf
 COPY infra/nginx/tls-stream.conf /etc/nginx/tls-stream.conf
-RUN nginx -t -c /etc/nginx/tls-stream.conf
+USER nginx
+RUN nginx -t && nginx -t -c /etc/nginx/tls-stream.conf
 EXPOSE 8080 8443
 CMD ["nginx", "-g", "daemon off;"]

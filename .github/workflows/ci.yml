@@ -89,11 +89,13 @@ jobs:
           # Secret detection uses the local files. Maven advisories are checked on the packaged JAR above.
           docker run --rm -v "$PWD:/src:ro" aquasec/trivy:0.77.0 fs --offline-scan --scanners secret --exit-code 1 /src
           export POSTGRES_PASSWORD="$(openssl rand -hex 24)"
-          docker compose build backend frontend
-          docker compose pull postgres redis kafka
+          docker compose build --pull
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          mapfile -t images < <(docker compose config --images)
+          test "${#images[@]}" -eq 5
           status=0
-          for image in $(docker compose config --images); do
+          for image in "${images[@]}"; do
             docker save "$image" -o "$RUNNER_TEMP/siq-image.tar"
-            docker run --rm -v "$RUNNER_TEMP/siq-image.tar:/image.tar:ro" aquasec/trivy:0.77.0 image --input /image.tar --exit-code 1 --severity HIGH,CRITICAL || status=1
+            docker run --rm -v "$RUNNER_TEMP/trivy-cache:/root/.cache/trivy" -v "$RUNNER_TEMP/siq-image.tar:/image.tar:ro" aquasec/trivy:0.77.0 image --timeout 12m --input /image.tar --exit-code 1 --severity HIGH,CRITICAL || status=1
           done
           exit "$status"
