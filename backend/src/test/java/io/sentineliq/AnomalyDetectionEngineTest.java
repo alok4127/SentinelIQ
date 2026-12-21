@@ -13,6 +13,12 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionSynchronizationUtils;
+import java.util.concurrent.locks.ReentrantLock;
+
+import static org.junit.jupiter.api.Assertions.*;
 import java.time.Instant;
 import java.util.Map;
 
@@ -41,6 +47,35 @@ class AnomalyDetectionEngineTest {
         ReflectionTestUtils.setField(detector, "ewmaAlpha", 0.2);
         ReflectionTestUtils.setField(detector, "minSamples", 10);
         ReflectionTestUtils.setField(detector, "cooldownSeconds", 30);
+    }
+
+    @Test
+    void serviceLockSpansCommitAndIsReleasedAfterEveryCompletion() {
+        EventEntity event = new EventEntity();
+        event.setService("checkout");
+        event.setSeverity(Severity.INFO);
+        Map<?, ?> locks = (Map<?, ?>) ReflectionTestUtils.getField(detector, "serviceLocks");
+        assertNotNull(locks);
+        detector.evaluateEvent(event, Map.of());
+        ReentrantLock lock = (ReentrantLock) locks.get("checkout");
+        assertFalse(lock.isLocked());
+
+        for (int outcome : new int[] { TransactionSynchronization.STATUS_COMMITTED,
+                TransactionSynchronization.STATUS_ROLLED_BACK, TransactionSynchronization.STATUS_UNKNOWN }) {
+            TransactionSynchronizationManager.initSynchronization();
+            try {
+                detector.evaluateEvent(event, Map.of());
+                assertTrue(lock.isHeldByCurrentThread());
+                if (outcome == TransactionSynchronization.STATUS_COMMITTED) {
+                    TransactionSynchronizationUtils.triggerAfterCommit();
+                    assertTrue(lock.isHeldByCurrentThread());
+                }
+                TransactionSynchronizationUtils.triggerAfterCompletion(outcome);
+                assertFalse(lock.isLocked());
+            } finally {
+                TransactionSynchronizationManager.clearSynchronization();
+            }
+        }
     }
 
     @Test
