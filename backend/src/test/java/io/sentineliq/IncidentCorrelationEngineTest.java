@@ -1,6 +1,6 @@
 package io.sentineliq;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.application.service.AuditService;
 import io.sentineliq.domain.correlation.IncidentCorrelationEngine;
 import io.sentineliq.domain.model.*;

@@ -1,3 +1,4 @@
+import { metricName, incidentName, measurement } from '../../components/Signals';
 import { QueryError } from '../../components/QueryError';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -158,7 +159,7 @@ export const SimulatorPage: React.FC = () => {
                 <span className="text-accent-primary font-bold">{status?.phase === 'BASELINE' ? 'Sending baseline traffic' : status?.phase === 'FAILURE' ? 'Sending checkout failures' : 'Sending traffic'}</span>
                 <span className="text-text-muted">{status?.remainingSeconds}s remaining</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-border overflow-hidden">
+              <div role="progressbar" aria-label="Simulation progress" aria-valuemax={status?.durationSeconds || duration} aria-valuenow={(status?.durationSeconds || duration) - (status?.remainingSeconds ?? 0)} className="w-full h-2 rounded-full bg-border overflow-hidden">
                 <div
                   className="h-full bg-accent-primary transition-all duration-1000"
                   style={{
@@ -167,7 +168,7 @@ export const SimulatorPage: React.FC = () => {
                 />
               </div>
               <div className="flex justify-between text-[10px] text-text-muted mt-1.5">
-                <span>Emitted: {status?.eventsEmitted} events</span>
+                <span>Emitted: {status?.eventsEmitted} {status?.eventsEmitted === 1 ? 'event' : 'events'}</span>
                 <span>Rate: {status?.currentRate} eps</span>
               </div>
             </div>
@@ -206,7 +207,7 @@ export const SimulatorPage: React.FC = () => {
                     </span>
                     <span className="text-[10px] text-text-muted">{new Date(inc.startedAt).toLocaleTimeString()}</span>
                   </div>
-                  <h4 className="font-semibold text-text-primary text-xs truncate">{inc.title}</h4>
+                  <h4 className="font-semibold text-text-primary text-xs truncate">{incidentName(inc.title)}</h4>
                 </Link>
               ))
             )}
@@ -227,7 +228,7 @@ export const SimulatorPage: React.FC = () => {
           <div className="space-y-2">
             {recentAnomalies.length === 0 ? (
               <div className="p-4 rounded-lg bg-raised border border-border text-xs text-text-muted font-mono text-center">
-                No anomalies detected. Baseline traffic within nominal sigma bands.
+                No recent anomalies available.
               </div>
             ) : (
               recentAnomalies.map((a) => (
@@ -237,9 +238,9 @@ export const SimulatorPage: React.FC = () => {
                 >
                   <div>
                     <span className="font-bold text-text-primary">{a.service}</span>
-                    <span className="text-text-muted text-[10px] block">Observed: {a.observed} | Base: {a.baseline}</span>
+                    <span className="text-text-muted text-[10px] block"><Link className="underline" to={'/anomalies?id=' + encodeURIComponent(a.id)}>{metricName(a.metric)} · {measurement(a.metric,a.observed)} vs {measurement(a.metric,a.baseline)}</Link></span>
                   </div>
-                  <span className="badge badge-warning">+{a.score}σ</span>
+                  <span className="badge badge-warning">{a.score}σ</span>
                 </div>
               ))
             )}
@@ -250,7 +251,7 @@ export const SimulatorPage: React.FC = () => {
       {/* Primary Demo Runbook Guide */}
       <div className="p-6 rounded-xl bg-surface border border-border">
         <h3 className="font-semibold text-sm text-text-primary mb-2 flex items-center gap-2">
-          <span>📋</span> SRE Demonstration Walkthrough
+          Investigation steps
         </h3>
         <p className="text-xs text-text-secondary leading-relaxed mb-4">
           To observe the end-to-end distributed system behavior described in the specification:

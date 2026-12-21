@@ -40,8 +40,8 @@ export default {
         'chart-mint': 'var(--chart-mint)',
       },
       fontFamily: {
-        sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        sans: ['Inter Variable', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['JetBrains Mono Variable', 'Fira Code', 'monospace'],
       },
       borderRadius: {
         card: '12px',

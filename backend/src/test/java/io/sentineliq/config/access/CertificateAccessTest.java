@@ -39,6 +39,16 @@ class CertificateAccessTest {
     MockHttpServletRequestBuilder certificate(MockHttpServletRequestBuilder req) {
         return req.secure(true).requestAttr("jakarta.servlet.request.X509Certificate", new X509Certificate[]{certificate});
     }
+    @Test void rolesAreExplicitAndExclusive() {
+        var viewer = new CertificateAccess.Grant("viewer", null, CertificateAccess.Role.VIEWER);
+        var operator = new CertificateAccess.Grant("operator", null, CertificateAccess.Role.OPERATOR);
+        var admin = new CertificateAccess.Grant("admin", null, CertificateAccess.Role.ADMINISTRATOR);
+        assertEquals(java.util.Set.of(RequiresAccess.Capability.READ), viewer.permissions());
+        assertEquals(java.util.Set.of(RequiresAccess.Capability.READ,RequiresAccess.Capability.OPERATE,
+                RequiresAccess.Capability.INVESTIGATE), operator.permissions());
+        assertEquals(java.util.EnumSet.allOf(RequiresAccess.Capability.class), admin.permissions());
+        assertThrows(IllegalArgumentException.class, () -> new CertificateAccess.Grant("mixed",admin.permissions(),viewer.role()));
+    }
     @Test void headerOrCleartextCannotEstablishIdentity() throws Exception {
         var mvc = application("READ");
         mvc.perform(get("/api/access").secure(true).header("X-Forwarded-User", "sre-7")).andExpect(status().isUnauthorized());

@@ -1,18 +1,23 @@
 @echo off
 setlocal
-cd /d "%~dp0"
-if not exist "backend\target\sentineliq-backend-1.0.0.jar" (
-    echo Build the project using the Quick Start steps in README.md first.
-    pause
-    exit /b 1
-)
-python "docs\engineering\verification\check-local-package.py" "backend\target\sentineliq-backend-1.0.0.jar"
+set "POWERSHELL_TELEMETRY_OPTOUT=1"
+cd /d "%~dp0" || exit /b 1
+python "docs\engineering\verification\prepare-local.py"
 if errorlevel 1 (
-    echo Package verification failed. Install Python 3 if needed, then use a fresh build.
+    echo Startup stopped. Check the error above. Python 3, JDK 17, Maven and Node.js are needed for a first build.
     pause
     exit /b 1
 )
+if /I "%~1"=="--check" exit /b 0
 if not defined PORT set "PORT=8080"
+if /I not "%~1"=="--demo" if not defined SPRING_DATASOURCE_URL if not defined SPRING_PROFILES_ACTIVE (
+    python "docs\engineering\verification\open-local.py"
+    if errorlevel 1 (
+        pause
+        exit /b 1
+    )
+    exit /b 0
+)
 echo Open http://127.0.0.1:%PORT%/dashboard once the server starts.
 if /I "%~1"=="--demo" (
     echo In-memory demo. Data lasts until this launcher closes.

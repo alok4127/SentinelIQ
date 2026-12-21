@@ -1,53 +1,54 @@
+import { RecordDrawer } from '../../components/RecordDrawer';
+import { measurement, metricName, Signal } from '../../components/Signals';
+import { useFilters, useDebounced } from '../../hooks/useFilters';
+import { Link } from 'react-router-dom';
 import { QueryError } from '../../components/QueryError';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import { Anomaly } from '../../types';
-import { Eye, X, Copy, Check } from 'lucide-react';
+import { Eye } from 'lucide-react';
 
 export const AnomaliesPage: React.FC = () => {
-  const [page, setPage] = useState<number>(0);
-  const [selectedAnomaly, setSelectedAnomaly] = useState<Anomaly | null>(null);
-  const [copied, setCopied] = useState<boolean>(false);
-
+  const { page, setPage, serviceFilter, setServiceFilter, field, update, severityFilter, setSeverityFilter, searchQuery, setSearchQuery } = useFilters();
+  const [paused, setPaused] = useState(false);
+  const id = field('id');
+  const service = useDebounced(serviceFilter);
+  const search = useDebounced(searchQuery);
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ['anomalies', page],
-    queryFn: () => api.getAnomalies(page, 20),
-    refetchInterval: 3500,
+    queryKey: ['anomalies', page, service],
+    queryFn: () => api.getAnomalies(page, 20, service),
+    enabled: !paused && !id,
+    refetchInterval: 8000,
   });
 
   const anomalies = data?.content || [];
   const totalPages = data?.totalPages || 0;
 
-  const copyJson = (obj: any) => {
-    navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
-
-  if (isError && !data) return <QueryError resource="anomalies" retry={() => void refetch()} />;
+  if (isError && !data && !id) return <QueryError resource="anomalies" retry={() => void refetch()} />;
   return (
     <div className="space-y-6">
       {isError && <p role="status" className="text-sm text-warning">Refresh failed. Showing the last available data.</p>}
       {/* Title */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-text-primary tracking-tight">Statistical Anomaly Registry</h1>
+          <h1 className="text-xl font-bold text-text-primary tracking-tight">Anomaly explorer</h1>
           <p className="text-xs text-text-muted mt-0.5">
-            Real-time metric deviations evaluated via rolling Z-Score & EWMA window detectors
+            Compare observed values with detector baselines
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-mono text-text-muted">
-          <span className="w-2 h-2 rounded-full bg-warning animate-pulse" />
-          Detector: <span className="text-text-primary font-semibold">v1.2.0-statistical</span>
-        </div>
+        <input disabled={paused} value={serviceFilter} onChange={e => setServiceFilter(e.target.value)} aria-label="Service filter"
+          className="bg-surface p-2 rounded border border-border text-sm" placeholder="Service name"/>
       </div>
 
       {/* Anomalies Table */}
+      <div className="inspection-tools">
+        <button className="console-link" aria-pressed={paused} disabled={!data} onClick={() => setPaused(!paused)}>{paused ? 'Resume updates' : 'Pause updates'}</button>
+        <span>{paused ? 'Paused · resume to apply filters' : 'Newest first'} · {data?.totalElements ?? '—'} records</span>
+      </div>
       <div className="rounded-xl bg-surface border border-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs font-mono">
+          <table className="record-table anomaly-table w-full text-left text-xs font-mono">
             <thead className="bg-raised text-text-muted border-b border-border uppercase text-[10px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Anomaly ID</th>
@@ -70,31 +71,31 @@ export const AnomaliesPage: React.FC = () => {
               ) : anomalies.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="text-center py-12 text-text-muted">
-                    No statistical anomalies detected. All services operating inside normal sigma bands.
+                    No recorded anomalies match this view.
                   </td>
                 </tr>
               ) : (
                 anomalies.map((a) => (
                   <tr key={a.id} className="hover:bg-raised/50 transition-colors">
                     <td className="py-3 px-4 text-text-primary font-bold">{a.id}</td>
-                    <td className="py-3 px-4 font-bold text-accent-secondary">{a.service}</td>
-                    <td className="py-3 px-4 text-text-muted">{a.metric}</td>
-                    <td className="py-3 px-4 text-critical font-bold">{a.observed}</td>
-                    <td className="py-3 px-4 text-text-muted">{a.baseline}</td>
+                    <td className="py-3 px-4 font-bold text-accent-secondary"><Link className="underline" to={'/services/' + encodeURIComponent(a.service)}>{a.service}</Link></td>
+                    <td className="py-3 px-4 text-text-muted">{metricName(a.metric)}</td>
+                    <td className="py-3 px-4 text-critical font-bold">{measurement(a.metric,a.observed)}</td>
+                    <td className="py-3 px-4 text-text-muted">{measurement(a.metric,a.baseline)}</td>
                     <td className="py-3 px-4">
                       <span className="badge badge-warning">
-                        +{a.score}σ
+                        {a.score}σ
                       </span>
                     </td>
                     <td className="py-3 px-4 text-text-muted whitespace-nowrap text-[11px]">
-                      {new Date(a.windowStart).toLocaleTimeString()} – {new Date(a.windowEnd).toLocaleTimeString()}
+                      {new Date(a.windowStart).toLocaleString()} – {new Date(a.windowEnd).toLocaleTimeString()}
                     </td>
                     <td className="py-3 px-4 text-right">
                       <button
-                        onClick={() => setSelectedAnomaly(a)}
+                        onClick={() => update('id', a.id)}
                         className="px-2.5 py-1 rounded-lg bg-raised hover:bg-border text-text-primary transition-colors inline-flex items-center gap-1 text-[11px]"
                       >
-                        <Eye className="w-3 h-3" /> Config
+                        <Eye className="w-3 h-3" /> Inspect
                       </button>
                     </td>
                   </tr>
@@ -112,14 +113,14 @@ export const AnomaliesPage: React.FC = () => {
             </span>
             <div className="flex gap-2">
               <button
-                disabled={page === 0}
+                disabled={paused || page === 0}
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
                 className="px-3 py-1 rounded-lg bg-raised border border-border disabled:opacity-40 hover:bg-surface text-text-primary"
               >
                 Previous
               </button>
               <button
-                disabled={page >= totalPages - 1}
+                disabled={paused || page >= totalPages - 1}
                 onClick={() => setPage((p) => p + 1)}
                 className="px-3 py-1 rounded-lg bg-raised border border-border disabled:opacity-40 hover:bg-surface text-text-primary"
               >
@@ -130,66 +131,7 @@ export const AnomaliesPage: React.FC = () => {
         )}
       </div>
 
-      {/* Drawer / Inspection Modal */}
-      {selectedAnomaly && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-surface border border-border rounded-xl w-full max-w-xl max-h-[85vh] flex flex-col shadow-2xl">
-            <div className="p-4 border-b border-border flex items-center justify-between">
-              <div>
-                <h3 className="font-semibold text-text-primary text-sm font-mono">
-                  Detector Metadata: {selectedAnomaly.id}
-                </h3>
-                <span className="text-xs text-text-muted font-mono">
-                  {selectedAnomaly.service} • {selectedAnomaly.metric}
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => copyJson(selectedAnomaly)}
-                  className="p-1.5 rounded-lg bg-raised border border-border text-text-muted hover:text-text-primary"
-                  title="Copy JSON"
-                >
-                  {copied ? <Check className="w-4 h-4 text-success" /> : <Copy className="w-4 h-4" />}
-                </button>
-                <button
-                  onClick={() => setSelectedAnomaly(null)}
-                  className="p-1.5 rounded-lg bg-raised border border-border text-text-muted hover:text-text-primary"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="p-4 space-y-4 font-mono text-xs overflow-y-auto">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="p-3 rounded-lg bg-raised border border-border">
-                  <span className="text-text-muted block text-[10px]">Observed Value</span>
-                  <span className="text-critical text-base font-bold">{selectedAnomaly.observed}</span>
-                </div>
-                <div className="p-3 rounded-lg bg-raised border border-border">
-                  <span className="text-text-muted block text-[10px]">Baseline Mean</span>
-                  <span className="text-text-primary text-base font-bold">{selectedAnomaly.baseline}</span>
-                </div>
-                <div className="p-3 rounded-lg bg-raised border border-border">
-                  <span className="text-text-muted block text-[10px]">Z-Score Deviation</span>
-                  <span className="text-warning text-base font-bold">+{selectedAnomaly.score}σ</span>
-                </div>
-                <div className="p-3 rounded-lg bg-raised border border-border">
-                  <span className="text-text-muted block text-[10px]">Detector Engine</span>
-                  <span className="text-accent-primary text-base font-bold">{selectedAnomaly.detectorVersion}</span>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-text-muted block text-[11px] mb-1">Threshold Configuration</span>
-                <pre className="p-3 rounded-lg bg-raised border border-border text-text-primary overflow-x-auto">
-                  {selectedAnomaly.thresholdConfig}
-                </pre>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {id && <RecordDrawer key={id} kind="anomaly" id={id} close={() => update('id','')}/>}
     </div>
   );
 };

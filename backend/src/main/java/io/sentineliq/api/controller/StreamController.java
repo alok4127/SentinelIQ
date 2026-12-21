@@ -21,7 +21,7 @@ public class StreamController {
 
     @RequiresAccess(READ)
     @GetMapping(value = "/stream", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public SseEmitter streamEvents() {
-        return sseBroadcasterService.registerClient();
+    public SseEmitter streamEvents(jakarta.servlet.http.HttpServletRequest request) {
+        return sseBroadcasterService.registerClient((java.util.function.BooleanSupplier) request.getAttribute("sentineliq.streamLease"));
     }
 }

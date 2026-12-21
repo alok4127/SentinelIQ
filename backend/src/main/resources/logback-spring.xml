@@ -1,0 +1,9 @@
+<configuration>
+  <conversionRule conversionWord="safeMessage" class="io.sentineliq.config.LogRedaction"/>
+  <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%date %-5level %logger{36} requestId=%X{requestId:-none} - %safeMessage%nopex%n</pattern>
+    </encoder>
+  </appender>
+  <root level="INFO"><appender-ref ref="CONSOLE"/></root>
+</configuration>

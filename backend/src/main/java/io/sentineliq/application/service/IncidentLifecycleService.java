@@ -1,7 +1,7 @@
 package io.sentineliq.application.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.EventEnvelopeDto;
 import io.sentineliq.api.dto.IncidentDetailDto;
 import io.sentineliq.api.dto.IncidentEvidenceDto;
@@ -61,7 +61,13 @@ public class IncidentLifecycleService {
 
     @Transactional(readOnly = true)
     public Page<IncidentResponseDto> getIncidents(IncidentStatus status, Severity severity, String service, Instant from, Instant to, Pageable pageable) {
-        Page<Incident> result = incidentRepository.findFiltered(status, severity, service, from, to, pageable);
+        return getIncidents(status, severity, service, from, to, pageable, false, null);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<IncidentResponseDto> getIncidents(IncidentStatus status, Severity severity, String service,
+            Instant from, Instant to, Pageable pageable, boolean active, String search) {
+        Page<Incident> result = incidentRepository.findFiltered(status, severity, service, from, to, pageable, active, search);
         var counts = new HashMap<String, Long>();
         if (result.hasContent()) evidenceRepository.countsForIncidents(result.getContent().stream().map(Incident::getId).toList())
                 .forEach(row -> counts.put(row.getId(), row.getTotal()));

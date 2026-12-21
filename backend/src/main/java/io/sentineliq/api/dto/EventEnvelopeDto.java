@@ -53,6 +53,8 @@ public class EventEnvelopeDto {
 
     private Map<String, Object> attributes;
 
+    // Apply field defaults for optional keys omitted by external producers.
+    @com.fasterxml.jackson.annotation.JsonCreator
     public EventEnvelopeDto() {}
 
     public EventEnvelopeDto(String eventId, String schemaVersion, Instant occurredAt, Instant receivedAt,

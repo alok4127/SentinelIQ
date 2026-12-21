@@ -4,6 +4,7 @@ import io.sentineliq.config.access.RequiresAccess;
 import static io.sentineliq.config.access.RequiresAccess.Capability.*;
 import io.sentineliq.api.dto.IncidentDetailDto;
 import io.sentineliq.api.dto.IncidentResponseDto;
+import io.sentineliq.api.dto.PageResponse;
 import io.sentineliq.application.service.IncidentLifecycleService;
 import io.sentineliq.domain.model.IncidentStatus;
 import io.sentineliq.domain.model.Severity;
@@ -30,10 +31,12 @@ public class IncidentController {
 
     @RequiresAccess(READ)
     @GetMapping
-    public ResponseEntity<Page<IncidentResponseDto>> getIncidents(
+    public ResponseEntity<PageResponse<IncidentResponseDto>> getIncidents(
             @RequestParam(required = false) IncidentStatus status,
             @RequestParam(required = false) Severity severity,
             @RequestParam(required = false) String service,
+            @RequestParam(defaultValue = "false") boolean active,
+            @RequestParam(required = false) String search,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
             @RequestParam(defaultValue = "0") int page,
@@ -41,9 +44,9 @@ public class IncidentController {
 
         if (size < 1) throw new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "size must be positive");
-        PageRequest pageRequest = PageRequest.of(Math.max(0, page), Math.min(size, 100), Sort.by(Sort.Direction.DESC, "startedAt", "id"));
-        Page<IncidentResponseDto> results = incidentLifecycleService.getIncidents(status, severity, service, from, to, pageRequest);
-        return ResponseEntity.ok(results);
+        PageRequest pageRequest = PageRequest.of(Math.max(0, page), Math.min(size, 100), active ? Sort.unsorted() : Sort.by(Sort.Direction.DESC, "startedAt", "id"));
+        Page<IncidentResponseDto> results = incidentLifecycleService.getIncidents(status, severity, service, from, to, pageRequest, active, search);
+        return ResponseEntity.ok(PageResponse.from(results));
     }
 
     @RequiresAccess(READ)

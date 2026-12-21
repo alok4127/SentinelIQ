@@ -3,6 +3,8 @@ package io.sentineliq.infrastructure.sse;
 import io.sentineliq.api.dto.SseMessageDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -20,11 +22,26 @@ public class SseBroadcasterService {
     private static final Logger log = LoggerFactory.getLogger(SseBroadcasterService.class);
     private static final Long EMITTER_TIMEOUT = 300_000L; // 5 minutes
 
-    private final List<SseEmitter> emitters = new CopyOnWriteArrayList<>();
+    private final Map<SseEmitter,java.util.function.BooleanSupplier> emitters = new java.util.concurrent.ConcurrentHashMap<>();
     private final AtomicLong messageCounter = new AtomicLong(0);
 
-    public SseEmitter registerClient() {
+    private boolean closing;
+
+    // Release long-lived HTTP requests before Tomcat starts waiting for active requests.
+    @EventListener(ContextClosedEvent.class)
+    public synchronized void closeStreams() {
+        closing = true;
+        emitters.keySet().forEach(SseEmitter::complete);
+        emitters.clear();
+    }
+
+    public synchronized SseEmitter registerClient(java.util.function.BooleanSupplier lease) {
         SseEmitter emitter = new SseEmitter(EMITTER_TIMEOUT);
+
+        if (closing) {
+            emitter.complete();
+            return emitter;
+        }
 
         emitter.onCompletion(() -> {
             log.debug("SSE client completed");
@@ -38,11 +55,11 @@ public class SseBroadcasterService {
         });
 
         emitter.onError(ex -> {
-            log.debug("SSE client error: {}", ex.getMessage());
+            log.debug("SSE client error: {}", ex.getClass().getSimpleName());
             emitters.remove(emitter);
         });
 
-        emitters.add(emitter);
+        emitters.put(emitter, lease == null ? () -> true : lease);
 
         // Send initial connect greeting event
         try {
@@ -68,8 +85,14 @@ public class SseBroadcasterService {
 
         List<SseEmitter> deadEmitters = new CopyOnWriteArrayList<>();
 
-        for (SseEmitter emitter : emitters) {
+        for (var entry : emitters.entrySet()) {
+            SseEmitter emitter = entry.getKey();
             try {
+                if (!entry.getValue().getAsBoolean()) {
+                    emitters.remove(emitter);
+                    emitter.complete();
+                    continue;
+                }
                 emitter.send(SseEmitter.event()
                         .name(type)
                         .id(id)
@@ -80,7 +103,7 @@ public class SseBroadcasterService {
         }
 
         if (!deadEmitters.isEmpty()) {
-            emitters.removeAll(deadEmitters);
+            deadEmitters.forEach(emitters::remove);
             log.debug("Removed {} dead SSE emitters, {} active remaining", deadEmitters.size(), emitters.size());
         }
     }

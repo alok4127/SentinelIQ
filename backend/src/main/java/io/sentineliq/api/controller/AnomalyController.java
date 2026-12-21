@@ -3,6 +3,7 @@ package io.sentineliq.api.controller;
 import io.sentineliq.config.access.RequiresAccess;
 import static io.sentineliq.config.access.RequiresAccess.Capability.*;
 import io.sentineliq.api.dto.AnomalyDto;
+import io.sentineliq.api.dto.PageResponse;
 import io.sentineliq.domain.model.Anomaly;
 import io.sentineliq.domain.repository.AnomalyRepository;
 import org.springframework.data.domain.Page;
@@ -23,7 +24,7 @@ public class AnomalyController {
 
     @RequiresAccess(READ)
     @GetMapping
-    public ResponseEntity<Page<AnomalyDto>> getAnomalies(
+    public ResponseEntity<PageResponse<AnomalyDto>> getAnomalies(
             @RequestParam(required = false) String service,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "25") int size) {
@@ -34,7 +35,13 @@ public class AnomalyController {
         Page<Anomaly> records = service == null || service.isBlank() ? anomalyRepository.findAll(pageRequest)
                 : anomalyRepository.findByService(service.trim(), pageRequest);
         Page<AnomalyDto> dtos = records.map(this::toDto);
-        return ResponseEntity.ok(dtos);
+        return ResponseEntity.ok(PageResponse.from(dtos));
+    }
+
+    @RequiresAccess(READ)
+    @GetMapping("/{id}")
+    public ResponseEntity<AnomalyDto> getAnomaly(@PathVariable String id) {
+        return ResponseEntity.of(anomalyRepository.findById(id).map(this::toDto));
     }
 
     private AnomalyDto toDto(Anomaly a) {

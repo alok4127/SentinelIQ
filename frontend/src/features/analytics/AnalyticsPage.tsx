@@ -2,14 +2,17 @@ import { QueryError } from '../../components/QueryError';
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import { TelemetryCharts } from '../../components/TelemetryCharts';
+import { Link } from 'react-router-dom';
+import { useFilters } from '../../hooks/useFilters';
+import { countTotal, TelemetryCharts } from '../../components/TelemetryCharts';
 import { Clock, AlertTriangle, TrendingUp, Activity, Server } from 'lucide-react';
 
 export const AnalyticsPage: React.FC = () => {
-  const [windowRange, setWindowRange] = useState<string>('1h');
+  const {field,update} = useFilters();
+  const windowRange = ['15m','1h','6h','24h'].find(v => v === field('window')) ?? '1h';
 
   const { data: analytics, isLoading, isError, refetch } = useQuery({
-    queryKey: ['analytics', 'deep', windowRange],
+    queryKey: ['analytics', windowRange],
     queryFn: ({ signal }) => api.getAnalyticsOverview(windowRange, signal),
     refetchInterval: 60000,
   });
@@ -25,7 +28,7 @@ export const AnalyticsPage: React.FC = () => {
   }
 
   const metrics = analytics?.investigation;
-  const volume = analytics?.timeSeriesVolume?.reduce((sum, bucket) => sum + bucket.events, 0) ?? 0;
+  const volume = countTotal(analytics?.timeSeriesVolume, 'events');
   const serviceSummary = analytics?.serviceHealthSummary || [];
 
   return (
@@ -44,7 +47,7 @@ export const AnalyticsPage: React.FC = () => {
             <button
               key={w}
               aria-pressed={windowRange === w}
-              onClick={() => setWindowRange(w)}
+              onClick={() => update('window',w)}
               className={`px-2.5 py-1 rounded-md transition-colors ${
                 windowRange === w
                   ? 'bg-raised text-accent-primary font-bold shadow-sm'
@@ -88,7 +91,7 @@ export const AnalyticsPage: React.FC = () => {
             <Activity className="w-4 h-4 text-accent-secondary" />
           </div>
           <div className="text-2xl font-bold text-text-primary">
-            {volume.toLocaleString()}
+            {volume?.toLocaleString() ?? '—'}
           </div>
           <span className="text-[10px] text-text-muted">Processed through ingestion pipeline</span>
         </div>
@@ -112,14 +115,14 @@ export const AnalyticsPage: React.FC = () => {
         </div>
       </div>
 
-      <TelemetryCharts data={analytics} range={windowRange} />
+      <TelemetryCharts key={windowRange} data={analytics} range={windowRange} />
 
       {/* Service-Level Comparisons (Phase 4.4: Latency & Throughput per service) */}
       <div className="p-5 rounded-xl bg-surface border border-border">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex items-center gap-2">
             <Server className="w-4 h-4 text-accent-primary" />
-            <h3 className="font-semibold text-sm text-text-primary">Microservice Performance Matrix</h3>
+            <h3 className="font-semibold text-sm text-text-primary">Service readings</h3>
           </div>
           <span className="text-xs font-mono text-text-muted">{serviceSummary.length} Monitored Services</span>
         </div>
@@ -139,7 +142,7 @@ export const AnalyticsPage: React.FC = () => {
             <tbody className="divide-y divide-border">
               {serviceSummary.map((s) => (
                 <tr key={s.service} className="hover:bg-raised/50 transition-colors">
-                  <td className="py-3 px-3 font-bold text-text-primary">{s.service}</td>
+                  <td className="py-3 px-3 font-bold text-text-primary"><Link className="underline" to={'/services/' + encodeURIComponent(s.service)}>{s.service}</Link></td>
                   <td className="py-3 px-3 text-text-muted">{s.tier}</td>
                   <td className="py-3 px-3">
                     <span

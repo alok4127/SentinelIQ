@@ -76,14 +76,18 @@ export const api = {
     return fetchJson<{ content: EventEnvelope[]; totalElements: number; totalPages: number }>(`/events?${query}`);
   },
 
-  getEventById: (id: string) => fetchJson<EventEnvelope>(`/events/${id}`),
+  getEventById: (id: string) => fetchJson<EventEnvelope>(`/events/${encodeURIComponent(id)}`),
 
   // Anomalies
   getAnomalies: (page = 0, size = 25, service?: string) =>
     fetchJson<{ content: Anomaly[]; totalElements: number; totalPages: number }>(`/anomalies?page=${page}&size=${size}${service ? `&service=${encodeURIComponent(service)}` : ''}`),
 
+  getAnomalyById: (id: string) => fetchJson<Anomaly>(`/anomalies/${encodeURIComponent(id)}`),
+
   // Incidents
   getIncidents: (params?: {
+    active?: boolean;
+    search?: string;
     status?: string;
     severity?: string;
     service?: string;
@@ -93,6 +97,8 @@ export const api = {
     size?: number;
   }) => {
     const query = new URLSearchParams();
+    if (params?.active) query.set('active', 'true');
+    if (params?.search) query.set('search', params.search);
     if (params?.status) query.set('status', params.status);
     if (params?.severity) query.set('severity', params.severity);
     if (params?.service) query.set('service', params.service);

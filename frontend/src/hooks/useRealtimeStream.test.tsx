@@ -69,13 +69,35 @@ afterEach(() => {
 });
 
 describe('application SSE', () => {
+  it('reconnects a silent stream and clears the reconnecting flag', async () => {
+    await mount();
+    act(() => latest().onopen?.());
+    await advance(45001);
+    expect(state.status).toBe('DISCONNECTED');
+    await advance(1000);
+    expect(state.reconnecting).toBe(true);
+    act(() => latest().onopen?.());
+    expect(state.reconnecting).toBe(false);
+    expect(state.status).toBe('CONNECTED');
+  });
+  it('extends the timeout when a heartbeat arrives', async () => {
+    await mount();
+    act(() => latest().onopen?.());
+    await advance(30000);
+    act(() => latest().send('HEARTBEAT', { heartbeat: true }));
+    await advance(20000);
+    expect(state.status).toBe('CONNECTED');
+    expect(TestSource.instances).toHaveLength(1);
+  });
   it('keeps real runtime readings visible through an analytics outage and resumes without a second stream', async () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} unobserve() {} });
     let offline = true;
     vi.stubGlobal('fetch', async (url: string) => {
       if (offline && url.startsWith('/api/analytics')) return new Response('', { status: 500 });
       if (url.includes('eventType=runtime_sample')) return Response.json({
-        content: [{ attributes: { latencyMs: 1.42, heapUsedMiB: 97 }, occurredAt: new Date().toISOString() }],
+        content: [{source: 'external', service:'sentineliq-backend',eventType:'runtime_sample',
+          occurredAt:new Date().toISOString(),attributes:{latencyMs:999}},
+          {source:'runtime-probe', service:'sentineliq-backend',eventType:'runtime_sample', attributes: { latencyMs: 1.42, heapUsedMiB: 97 }, occurredAt: new Date().toISOString() }],
       });
       return Response.json(url === '/api/services' ? [] : { content: [] });
     });
@@ -85,8 +107,9 @@ describe('application SSE', () => {
     await advance(20);
     expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not load analytics');
     expect(container.textContent).toContain('1.42 ms');
+    expect(container.textContent).not.toContain('999 ms');
     expect(container.textContent).toContain('97 MiB');
-    expect(container.textContent).toContain('No recent incidents.');
+    expect(container.textContent).toContain('0 active incidents');
     offline = false;
     act(() => container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click());
     await advance(20);
@@ -102,7 +125,9 @@ describe('application SSE', () => {
     let offline = false;
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.includes('eventType=runtime_sample')) {
-        return offline ? new Response('{}', { status: 503 }) : Response.json({ content: samples });
+        return offline ? new Response('{}', { status: 503 }) : Response.json({ content: samples.map(sample => ({
+          source:'runtime-probe', service:'sentineliq-backend', eventType:'runtime_sample', ...sample,
+        })) });
       }
       return Response.json(url === '/api/services' ? [] : { content: [] });
     });
@@ -137,8 +162,8 @@ describe('application SSE', () => {
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.startsWith('/api/incidents?')) {
         if (offline) return new Response('{}', { status: 503 });
-        return Response.json({ content: [{ id: 'previous', status: 'RESOLVED', severity: 'ERROR',
-          title: 'Recovered checkout', startedAt: '2026-01-01T00:00:00Z', affectedServices: [] }] });
+        return Response.json({ totalElements: 1, content: [{ id: 'previous', status: 'OPEN', severity: 'ERROR',
+          title: 'Checkout latency', startedAt: '2026-01-01T00:00:00Z', affectedServices: [] }] });
       }
       if (url === '/api/services') return Response.json([{ id: 'blue', name: 'orders#blue', healthStatus: 'HEALTHY' }]);
       return Response.json({ content: [] });
@@ -147,20 +172,21 @@ describe('application SSE', () => {
       <DashboardPage />
     </RealtimeStreamProvider></QueryClientProvider></MemoryRouter>);
     await advance(10);
-    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not load recent incidents');
-    expect(container.textContent).not.toContain('No recent incidents.');
+    expect(container.querySelector('[role="alert"]')?.textContent).toContain('Could not load active incidents');
+    expect(container.textContent).not.toContain('0 active incidents');
     expect(container.textContent).toContain('No recent anomalies.');
     expect(container.querySelector('a[href="/services/orders%23blue"]')).toBeTruthy();
     offline = false;
     act(() => container.querySelector<HTMLButtonElement>('[role="alert"] button')!.click());
     await advance(10);
-    expect(container.textContent).toContain('RESOLVED');
-    expect(container.textContent).toContain('Recovered checkout');
+    expect(container.textContent).toContain('1 active incident');
+    expect(container.textContent).toContain('Open');
+    expect(container.textContent).toContain('Checkout latency');
     offline = true;
-    await act(async () => { await client.invalidateQueries({ queryKey: ['incidents', 'recent'] }); });
+    await act(async () => { await client.invalidateQueries({ queryKey: ['incidents', 'priority'] }); });
     await advance(10);
-    expect(container.textContent).toContain('Showing the last available recent incidents.');
-    expect(container.textContent).toContain('Recovered checkout');
+    expect(container.textContent).toContain('Showing the last available active incidents.');
+    expect(container.textContent).toContain('Checkout latency');
     expect(TestSource.instances).toHaveLength(1);
   });
 

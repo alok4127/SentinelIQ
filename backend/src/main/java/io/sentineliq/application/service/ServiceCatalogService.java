@@ -1,7 +1,7 @@
 package io.sentineliq.application.service;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.ServiceDto;
 import io.sentineliq.domain.model.HealthStatus;
 import io.sentineliq.domain.model.IncidentStatus;

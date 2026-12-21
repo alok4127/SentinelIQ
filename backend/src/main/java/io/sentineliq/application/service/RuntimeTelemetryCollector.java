@@ -32,7 +32,11 @@ public class RuntimeTelemetryCollector {
     @Scheduled(initialDelay = 1000, fixedDelay = 5000)
     public void collect() {
         long start = System.nanoTime();
-        database.queryForObject("SELECT 1", Integer.class);
+        try {
+            database.queryForObject("SELECT 1", Integer.class);
+        } catch (org.springframework.dao.DataAccessException unavailable) {
+            return; // Never turn a failed probe into a latency reading.
+        }
         double latencyMs = (System.nanoTime() - start) / 1_000_000.0;
         long heapMiB = ManagementFactory.getMemoryMXBean().getHeapMemoryUsage().getUsed() / (1024 * 1024);
 
@@ -45,6 +49,10 @@ public class RuntimeTelemetryCollector {
         sample.setEventType("runtime_sample");
         sample.setMessage(String.format(Locale.ROOT, "Database %.2f ms · JVM heap %d MiB", latencyMs, heapMiB));
         sample.setAttributes(Map.of("latencyMs", latencyMs, "heapUsedMiB", heapMiB));
-        ingestion.ingestBatch(new BatchIngestRequestDto(List.of(sample)));
+        try {
+            ingestion.ingestBatch(new BatchIngestRequestDto(List.of(sample)));
+        } catch (org.springframework.dao.DataAccessException unavailable) {
+            // The scheduled write-readiness check tracks outages independently.
+        }
     }
 }

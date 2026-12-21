@@ -1,8 +1,8 @@
 package io.sentineliq.application.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.BatchIngestRequestDto;
 import io.sentineliq.api.dto.BatchIngestResponseDto;
 import io.sentineliq.api.dto.EventEnvelopeDto;
@@ -40,10 +40,14 @@ public class EventIngestionService {
     }
 
     public BatchIngestResponseDto ingestBatch(BatchIngestRequestDto batch) {
-        return ingestItems(mapper.valueToTree(batch.getEvents()));
+        return ingest(mapper.valueToTree(batch.getEvents()), true);
     }
 
     public BatchIngestResponseDto ingestItems(JsonNode items) {
+        return ingest(items, false);
+    }
+
+    private BatchIngestResponseDto ingest(JsonNode items, boolean internal) {
         List<String> accepted = new ArrayList<>();
         int duplicates = 0;
         int rejected = 0;
@@ -52,14 +56,18 @@ public class EventIngestionService {
             EventEnvelopeDto event;
             try {
                 event = mapper.treeToValue(item, EventEnvelopeDto.class);
-            } catch (JsonProcessingException malformed) {
-                outbox.quarantine(item.path("eventId").asText(null), item, malformed.getOriginalMessage());
+            } catch (JacksonException malformed) {
+                outbox.quarantine(item.path("eventId").asString(null), item, "Invalid event structure");
                 rejected++;
                 continue;
             }
             String reason = validationError(event, now);
+            if (!internal && event != null && ("runtime-probe".equals(event.getSource())
+                    || ("sentineliq-backend".equals(event.getService()) && "runtime_sample".equals(event.getEventType())))) {
+                reason = "Reserved runtime identity";
+            }
             if (reason != null) {
-                outbox.quarantine(item.path("eventId").asText(null), item, reason);
+                outbox.quarantine(item.path("eventId").asString(null), item, reason);
                 rejected++;
                 continue;
             }

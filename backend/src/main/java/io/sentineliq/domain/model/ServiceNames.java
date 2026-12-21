@@ -1,7 +1,7 @@
 package io.sentineliq.domain.model;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -19,7 +19,7 @@ public final class ServiceNames {
         if (stored.stripLeading().startsWith("[")) {
             try {
                 names = mapper.readValue(stored, new TypeReference<List<String>>() {});
-            } catch (java.io.IOException invalid) {
+            } catch (tools.jackson.core.JacksonException invalid) {
                 return Set.of();
             }
         } else {

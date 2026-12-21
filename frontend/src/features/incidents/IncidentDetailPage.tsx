@@ -1,3 +1,5 @@
+import { Signal, incidentName } from '../../components/Signals';
+import { useLocation } from 'react-router-dom';
 import { usePermission } from '../../hooks/useAccess';
 import { InvestigationPanel } from './InvestigationPanel';
 import { QueryError } from '../../components/QueryError';
@@ -23,6 +25,7 @@ export const IncidentDetailPage: React.FC = () => {
 };
 
 const IncidentView = ({ id }: { id: string }) => {
+  const previous = useLocation().state?.queue;
   const [evidencePage, setEvidencePage] = useState(0);
   const [historyPage, setHistoryPage] = useState(0);
   const canInvestigate = usePermission('INVESTIGATE');
@@ -115,38 +118,15 @@ const IncidentView = ({ id }: { id: string }) => {
       {/* Back Link & Header */}
       <div>
         <Link
-          to="/incidents"
+          to={'/incidents' + (typeof previous === 'string' && previous.startsWith('?') ? previous : '')}
           className="inline-flex items-center gap-1.5 text-xs font-mono text-text-muted hover:text-text-primary transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Incidents
         </Link>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span
-              className={`badge ${
-                incident.severity === 'CRITICAL'
-                  ? 'badge-critical'
-                  : incident.severity === 'ERROR'
-                  ? 'badge-warning'
-                  : 'badge-info'
-              }`}
-            >
-              {incident.severity}
-            </span>
-            <span
-              className={`badge ${
-                isOpen
-                  ? 'badge-critical'
-                  : isAcked
-                  ? 'badge-warning'
-                  : isInvestigating
-                  ? 'badge-info'
-                  : 'badge-success'
-              }`}
-            >
-              {incident.status}
-            </span>
-            <h1 className="text-lg font-bold text-text-primary tracking-tight font-mono">{incident.id}</h1>
+            <Signal value={incident.severity}/><Signal value={incident.status}/>
+            <h1>{incidentName(incident.title)}</h1>
           </div>
 
           {/* Incident Lifecycle Action Buttons */}
@@ -202,7 +182,9 @@ const IncidentView = ({ id }: { id: string }) => {
             )}
           </div>
         </div>
-        <h2 className="text-base font-semibold text-text-primary mt-2">{incident.title}</h2>
+        <details className="text-xs mt-2 text-text-muted"><summary>{incident.id} · Technical details</summary>
+          <code>{incident.title}</code>
+        </details>
       </div>
 
       <InvestigationPanel incident={incident} />
@@ -291,8 +273,8 @@ const IncidentView = ({ id }: { id: string }) => {
                     {ev.explanation}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-4 text-[10px] font-mono text-text-muted">
-                    {ev.eventId && <span>Event ID: {ev.eventId}</span>}
-                    {ev.anomalyId && <span>Anomaly ID: {ev.anomalyId}</span>}
+                    {ev.eventId && <Link className="underline" to={'/events?id=' + encodeURIComponent(ev.eventId)}>Event {ev.eventId}</Link>}
+                    {ev.anomalyId && <Link className="underline" to={'/anomalies?id=' + encodeURIComponent(ev.anomalyId)}>Anomaly {ev.anomalyId}</Link>}
                     <span>Timestamp: {new Date(ev.createdAt).toLocaleTimeString()}</span>
                   </div>
                 </div>

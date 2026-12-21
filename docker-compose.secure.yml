@@ -1,15 +1,85 @@
 # Requires Docker Compose 2.24.4+ and operator-provisioned PEM credentials.
 services:
   postgres:
+    networks: [storage]
+    security_opt: [no-new-privileges:true]
     ports: !reset []
   redis:
+    networks: [probe]
     ports: !reset []
+    security_opt: [no-new-privileges:true]
+    command: ["redis-server", "--port", "0", "--tls-port", "6379",
+              "--tls-cert-file", "/run/redis/cert.pem", "--tls-key-file", "/run/redis/key.pem",
+              "--tls-ca-cert-file", "/run/redis/ca.pem", "--tls-auth-clients", "no",
+              "--aclfile", "/run/redis/users.acl"]
+    volumes:
+      - type: bind
+        source: ${SENTINELIQ_REDIS_SECRETS:?Provide Redis TLS and ACL directory}
+        target: /run/redis
+        read_only: true
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --tls --cacert /run/redis/ca.pem -h redis PING 2>&1 | grep -q NOAUTH"]
   kafka:
     ports: !reset []
+    networks: [broker]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: ${SENTINELIQ_KAFKA_BROKER_SECRETS:?Provide broker TLS stores}
+        target: /etc/kafka/secrets
+        read_only: true
+    environment:
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:SSL,SSL:SSL
+      KAFKA_ADVERTISED_LISTENERS: SSL://kafka:9093
+      KAFKA_LISTENERS: SSL://0.0.0.0:9093,CONTROLLER://0.0.0.0:9094
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9094
+      KAFKA_INTER_BROKER_LISTENER_NAME: SSL
+      KAFKA_SSL_CLIENT_AUTH: required
+      KAFKA_SSL_KEYSTORE_TYPE: PKCS12
+      KAFKA_SSL_TRUSTSTORE_TYPE: PKCS12
+      KAFKA_SSL_KEYSTORE_FILENAME: broker.p12
+      KAFKA_SSL_KEYSTORE_CREDENTIALS: broker.pass
+      KAFKA_SSL_KEY_CREDENTIALS: broker.pass
+      KAFKA_SSL_TRUSTSTORE_FILENAME: trust.p12
+      KAFKA_SSL_TRUSTSTORE_CREDENTIALS: trust.pass
+      KAFKA_SSL_ENDPOINT_IDENTIFICATION_ALGORITHM: HTTPS
+      KAFKA_AUTHORIZER_CLASS_NAME: org.apache.kafka.metadata.authorizer.StandardAuthorizer
+      KAFKA_SUPER_USERS: ${SENTINELIQ_KAFKA_SUPER_USERS:?Provide broker and administrator principals}
+      KAFKA_ALLOW_EVERYONE_IF_NO_ACL_FOUND: "false"
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "kafka:9093",
+             "--command-config", "/etc/kafka/secrets/health.properties"]
   backend:
+    networks: [storage, edge, probe, broker]
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - type: bind
+        source: ${SENTINELIQ_KAFKA_CLIENT_SECRETS:?Provide Kafka client stores}
+        target: /run/kafka-client
+        read_only: true
+      - type: bind
+        source: ${SENTINELIQ_REDIS_CLIENT_SECRETS:?Provide Redis client credentials}
+        target: /run/redis-client
+        read_only: true
+      - type: bind
+        source: ${SENTINELIQ_DB_CLIENT_SECRETS:?Provide DB credentials}
+        target: /run/db-client
+        read_only: true
     ports: !reset []
     environment:
       SPRING_PROFILES_ACTIVE: prod
+      SPRING_CONFIG_IMPORT: configtree:/run/kafka-client/,configtree:/run/db-client/
+      SPRING_DATASOURCE_USERNAME: ${SENTINELIQ_DB_APP_USER:?Set a DML-only database role}
+      SPRING_DATASOURCE_PASSWORD: !reset null
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9093
+      SPRING_KAFKA_SECURITY_PROTOCOL: SSL
+      SENTINELIQ_REDIS_TLS: "true"
+      SENTINELIQ_REDIS_USER: health
+      SENTINELIQ_REDIS_CA_FILE: /run/redis-client/ca.pem
+      SENTINELIQ_REDIS_PASSWORD_FILE: /run/redis-client/password
       SENTINELIQ_PUBLIC_ORIGIN: ${SENTINELIQ_PUBLIC_ORIGIN:?Set the exact HTTPS origin}
       CORS_ALLOWED_ORIGINS: ${SENTINELIQ_PUBLIC_ORIGIN}
     secrets:
@@ -24,9 +94,17 @@ services:
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8081/actuator/health/readiness"]
   frontend:
+    networks: [edge]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     ports: !override
       - "127.0.0.1:8443:8443"
     command: ["nginx", "-c", "/etc/nginx/tls-stream.conf", "-g", "daemon off;"]
+networks:
+  storage: {internal: true}
+  probe: {internal: true}
+  broker: {internal: true}
+  edge: {}
 secrets:
   server_chain:
     file: ${SENTINELIQ_SERVER_CHAIN:?Set server certificate chain path}

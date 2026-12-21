@@ -77,7 +77,7 @@ def open_dashboard(url):
     webbrowser.open_new_tab(url)
 
 
-def run(config_only, demo=False):
+def run(config_only, demo=False, screenshots=False):
     if not config_only:
         subprocess.run(["docker", "version", "--format", "{{.Server.Version}}"], check=True, timeout=20)
     project = "siqgate" + uuid.uuid4().hex
@@ -193,6 +193,9 @@ def run(config_only, demo=False):
             require(sql(f"select count(*) from events where normalized and event_id='{sample_id}'") == "1",
                     "Runtime sample does not have exactly one normalized row")
         record("live runtime samples", sorted(sample_ids))
+        if screenshots:
+            subprocess.run(["node","e2e/live.mjs",origin],cwd=ROOT / "frontend",check=True,timeout=150)
+            record("Live browser checks", "PASS")
         if demo:
             require("READ" in api("/api/access")["permissions"], "Missing dashboard access")
             api("/api/incidents?size=4")
@@ -231,6 +234,56 @@ def run(config_only, demo=False):
             open_dashboard(url)
             input("Keep this window open during the demo. Press Enter to stop this stack. ")
             return
+        def wait_for(check, message, timeout=100):
+            deadline = time.monotonic() + timeout
+            while not check():
+                require(time.monotonic() < deadline, message)
+                time.sleep(2)
+
+        def health(name):
+            return json.loads(compose("exec","-T","backend","wget","-q","-O","-",
+                                      "http://127.0.0.1:8080/actuator/health/" + name))["status"]
+
+        require(health("readiness") == "UP", "Initial write probe failed")
+        require(api("/api/system/health")["redis"]["status"] == "UP", "Redis unavailable at startup")
+        compose("stop","redis")
+        require(api("/api/system/health")["redis"]["status"] != "UP", "Missing Redis outage")
+        require(health("readiness") == "UP", "Optional Redis blocked ingestion")
+        compose("start","redis")
+        wait_for(lambda: api("/api/system/health")["redis"]["status"] == "UP", "Redis failed to recover")
+        compose("stop","postgres")
+        require(health("liveness") == "UP", "DB outage broke liveness")
+        require(compose("exec","-T","backend","sh","-c",
+                "wget -S -O /dev/null http://127.0.0.1:8080/actuator/health/readiness 2>&1 | grep '503'"),
+                "DB outage did not return 503")
+        compose("start","postgres")
+        wait_for(lambda: api("/api/system/health")["metrics"]["databaseWriteReady"], "DB failed to recover")
+        require(health("readiness") == "UP", "Readiness did not recover")
+        restore = "sentineliq_restore_" + uuid.uuid4().hex
+        compose("exec","-T","postgres","createdb","-U","sentineliq",restore)
+        script = (ROOT / "infra/backup/postgres-backup.sh").read_text(encoding="utf-8")
+        check = """
+set -eu
+export PGHOST=/var/run/postgresql PGUSER=sentineliq PGDATABASE=sentineliq PGPASS_SOURCE=/dev/null
+BACKUP_DIR=$(mktemp -d)
+export BACKUP_DIR
+cat > "$BACKUP_DIR/backup.sh" <<'SCRIPT'
+""" + script + """
+SCRIPT
+sh "$BACKUP_DIR/backup.sh" once
+sh "$BACKUP_DIR/backup.sh" health
+export PGDATABASE="$1"
+sh "$BACKUP_DIR/backup.sh" restore-check "$BACKUP_DIR"/*.dump
+if sh "$BACKUP_DIR/backup.sh" restore-check "$BACKUP_DIR"/*.dump; then exit 1; else test "$?" = 2; fi
+"""
+        subprocess.run(command + ["exec","-T","--user","postgres","postgres","sh","-s","--",restore],
+                       input=check.encode(), cwd=ROOT, env=env, check=True, timeout=120)
+        for sample_id in sample_ids:
+            query = f"select count(*) from events where normalized and event_id='{sample_id}'"
+            require(sql(query) == "1", "Record lost on restart")
+            require(compose("exec","-T","postgres","psql","-XAt","-U","sentineliq","-d",restore,"-c",query)
+                    == "1", "Restored sample mismatch")
+        record("PostgreSQL restart and backup restore", "PASS")
         compose("stop", "kafka")
         require(api("/api/system/health")["kafka"]["status"] == "DOWN", "Metadata probe did not detect broker outage")
         event_id = uuid.uuid4().hex
@@ -247,7 +300,11 @@ def run(config_only, demo=False):
                 "Pending payload mismatch")
         count = f"select count(*) from events where event_id='{event_id}'"
         require(sql(count) == "0", "Record normalized during broker outage")
+        wait_for(lambda: int(sql(f"select attempts from event_outbox where kind='RAW' and event_id='{event_id}'")) > 0,
+                 "Failed broker delivery was not retained", 180)
+        require(health("liveness") == "UP" and health("readiness") == "UP", "Durable queue is unavailable")
         compose("stop", "backend")
+        compose("start", "kafka")
         compose("up", "-d", "--wait", "--wait-timeout", "180", "backend", timeout=240)
         deadline = time.monotonic() + 120
         while sql(count) != "1":
@@ -268,7 +325,7 @@ def run(config_only, demo=False):
     finally:
         # This fresh project owns all containers. Preserve named volumes for inspection.
         try:
-            (evidence / "services.log").write_text(compose("logs", "--no-color", "--tail", "150"), encoding="utf-8")
+            (evidence / "services.log").write_text(compose("logs", "--no-color", "--tail", "150").replace(env["POSTGRES_PASSWORD"], "[redacted]"), encoding="utf-8")
         finally:
             compose("down", "--timeout", "90", timeout=180)
     record("result", "PASS")
@@ -281,5 +338,6 @@ if __name__ == "__main__":
     mode.add_argument("--check-config", action="store_true", help="Render and validate project isolation without the engine")
     mode.add_argument("--run", action="store_true", help="Build and start the disposable stack, stop its broker and verify recovery")
     mode.add_argument("--demo", action="store_true", help="Verify live data and open the dashboard until Enter is pressed")
+    parser.add_argument("--screenshots",action="store_true")
     args = parser.parse_args()
-    run(args.check_config, args.demo)
+    run(args.check_config, args.demo, args.screenshots)

@@ -29,3 +29,8 @@ __pycache__/
 # Local-only design comparison and archives
 /SentinelIQ-Theme-Preview.html
 *.zip
+/backups/
+*.dump
+*.partial
+/frontend/playwright-report/
+/frontend/test-results/

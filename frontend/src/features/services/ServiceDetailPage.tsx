@@ -1,3 +1,4 @@
+import { ServiceLinks, metricName } from '../../components/Signals';
 import { QueryError } from '../../components/QueryError';
 import { formatLatency } from '../../services/formatLatency';
 import React from 'react';
@@ -53,6 +54,7 @@ export const ServiceDetailPage: React.FC = () => {
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Services
         </Link>
+        <ServiceLinks service={service.name}/>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-accent-primary/10 border border-accent-primary/30 flex items-center justify-center text-accent-primary">
@@ -165,7 +167,7 @@ export const ServiceDetailPage: React.FC = () => {
                   className="p-3 rounded-lg bg-raised border border-border flex items-center justify-between text-xs font-mono"
                 >
                   <div>
-                    <span className="font-bold text-text-primary">{anom.metric}</span>
+                    <span className="font-bold text-text-primary"><Link className="underline" to={'/anomalies?id=' + encodeURIComponent(anom.id)}>{metricName(anom.metric)}</Link></span>
                     <span className="text-text-muted block text-[11px]">
                       Observed: <span className="text-critical font-bold">{anom.observed}</span> | Base: {anom.baseline}
                     </span>

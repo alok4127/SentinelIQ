@@ -6,8 +6,8 @@ import java.sql.SQLException;
 import java.util.UUID;
 import javax.sql.DataSource;
 
-import org.springframework.boot.actuate.health.Health;
-import org.springframework.boot.actuate.health.HealthIndicator;
+import org.springframework.boot.health.contributor.Health;
+import org.springframework.boot.health.contributor.HealthIndicator;
 import org.springframework.stereotype.Component;
 
 /** Checks the same table and pooled credentials used to accept an event. */
@@ -31,9 +31,11 @@ public class IngestionWriteHealthIndicator implements HealthIndicator {
                 if (url.startsWith("jdbc:h2:mem:")) storage = "H2 (in-memory)";
                 else if (url.startsWith("jdbc:h2:file:")) storage = "H2 (file-backed)";
             }
-            try (var statement = connection.createStatement();
-                    var result = statement.executeQuery("SELECT 1")) {
-                connected = result.next() && result.getInt(1) == 1;
+            try (var statement = connection.createStatement()) {
+                statement.setQueryTimeout(2);
+                try (var result = statement.executeQuery("SELECT 1")) {
+                    connected = result.next() && result.getInt(1) == 1;
+                }
                 if (!connected) throw new SQLException("Connectivity probe returned no result");
             }
 
@@ -41,6 +43,7 @@ public class IngestionWriteHealthIndicator implements HealthIndicator {
             try (PreparedStatement insert = connection.prepareStatement("""
                     INSERT INTO processing_records(event_id, stage, status) VALUES (?, 'INGESTED', 'SUCCESS')
                     """)) {
+                insert.setQueryTimeout(2);
                 insert.setString(1, "readiness-" + UUID.randomUUID());
                 if (insert.executeUpdate() != 1) throw new SQLException("Receipt probe affected no rows");
             } finally {

@@ -55,7 +55,7 @@ export const Sidebar: React.FC = () => {
   }, [mobileMenuOpen, setMobileMenuOpen]);
 
   const { data: incidentsData } = useQuery({
-    queryKey: ['incidents', 'badge'],
+    queryKey: ['incidents', 'stat', 'OPEN'],
     queryFn: () => api.getIncidents({ status: 'OPEN', size: 1 }),
     refetchInterval: 8000,
   });
@@ -74,7 +74,7 @@ export const Sidebar: React.FC = () => {
             <div className="truncate">
               <span className="console-brand text-text-primary">
                 <ShieldAlert aria-hidden="true" size={20} />
-                Sentinel IQ
+                SentinelIQ
               </span>
             </div>
           )}
@@ -92,6 +92,7 @@ export const Sidebar: React.FC = () => {
           ) : (
             <button
               onClick={toggleSidebar}
+              aria-expanded={!sidebarCollapsed}
               aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
               className="hidden md:flex p-1 rounded-md text-text-muted hover:text-text-primary hover:bg-raised transition-colors"
               title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
@@ -108,7 +109,7 @@ export const Sidebar: React.FC = () => {
         <div className="space-y-1">
           {(!sidebarCollapsed || mobileMenuOpen) && (
             <div className="px-3 pb-1.5 text-[10px] font-mono font-bold uppercase text-text-muted tracking-wider">
-              Platform
+              Workspace
             </div>
           )}
           {primaryNavItems.filter(item => canOperate || item.path !== '/simulator').map((item) => {
@@ -119,6 +120,9 @@ export const Sidebar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 onClick={() => setMobileMenuOpen(false)}
+                aria-label={!isCollapsed ? undefined : item.badgeKey === 'incidents' && openIncidents > 0
+                  ? `${item.label} ${openIncidents} open`
+                  : item.label}
                 title={isCollapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   `flex items-center text-sm transition-colors group relative ${
@@ -140,7 +144,7 @@ export const Sidebar: React.FC = () => {
                       isCollapsed ? 'absolute -top-1 -right-1 px-1 py-0' : ''
                     }`}
                   >
-                    {openIncidents}
+                    {openIncidents}<span className="sr-only"> open</span>
                   </span>
                 )}
               </NavLink>
@@ -152,7 +156,7 @@ export const Sidebar: React.FC = () => {
         <div className="space-y-1 pt-2 border-t border-border/50">
           {(!sidebarCollapsed || mobileMenuOpen) && (
             <div className="px-3 pb-1.5 text-[10px] font-mono font-bold uppercase text-text-muted tracking-wider">
-              Telemetry
+              Investigation
             </div>
           )}
           {telemetryNavItems.filter(item => canOperate || item.path !== '/system-health').map((item) => {
@@ -163,6 +167,7 @@ export const Sidebar: React.FC = () => {
                 key={item.path}
                 to={item.path}
                 onClick={() => setMobileMenuOpen(false)}
+                aria-label={item.label}
                 title={isCollapsed ? item.label : undefined}
                 className={({ isActive }) =>
                   `flex items-center text-sm transition-colors group relative ${

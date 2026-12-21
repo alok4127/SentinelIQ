@@ -2,7 +2,7 @@ package io.sentineliq.api.controller;
 
 import io.sentineliq.config.access.RequiresAccess;
 import static io.sentineliq.config.access.RequiresAccess.Capability.*;
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import io.sentineliq.api.dto.BatchIngestResponseDto;
 import io.sentineliq.application.service.EventIngestionService;
 import org.springframework.http.HttpStatus;
@@ -30,7 +30,7 @@ public class IngestionController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "events must be a nonempty array");
         }
         if (events.size() > 1000) {
-            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Maximum 1000 events per request");
+            throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "Maximum 1000 events per request");
         }
         var result = ingestion.ingestItems(events);
         metrics.counter("sentineliq.ingestion.events", "result", "accepted").increment(result.getAccepted());

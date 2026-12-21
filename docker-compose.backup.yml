@@ -1,0 +1,35 @@
+services:
+  backup:
+    image: postgres:16-alpine
+    user: postgres
+    profiles: [backup]
+    networks: [storage]
+    restart: unless-stopped
+    read_only: true
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:size=16m"]
+    environment:
+      PGHOST: postgres
+      PGUSER: ${SENTINELIQ_BACKUP_USER:?Set backup role}
+      PGDATABASE: sentineliq
+      PGPASS_SOURCE: /run/secrets/backup-pgpass
+      BACKUP_INTERVAL_SECONDS: ${SENTINELIQ_BACKUP_INTERVAL_SECONDS:-3600}
+    volumes:
+      - ./infra/backup/postgres-backup.sh:/run/backup.sh:ro
+      - type: bind
+        source: ${SENTINELIQ_BACKUP_DIR:?Set backup directory}
+        target: /backups
+      - type: bind
+        source: ${SENTINELIQ_BACKUP_PGPASS:?Set pgpass path}
+        target: /run/secrets/backup-pgpass
+        read_only: true
+    depends_on:
+      postgres: {condition: service_healthy}
+    entrypoint: ["sh", "/run/backup.sh", "schedule"]
+    healthcheck:
+      test: ["CMD", "sh", "/run/backup.sh", "health"]
+      interval: 60s
+      timeout: 5s
+      start_period: 5m
+      retries: 2

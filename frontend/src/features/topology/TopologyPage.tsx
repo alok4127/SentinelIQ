@@ -1,3 +1,5 @@
+import { useFilters } from '../../hooks/useFilters';
+import { incidentName } from '../../components/Signals';
 import { QueryError } from '../../components/QueryError';
 import { formatLatency } from '../../services/formatLatency';
 import React, { useState } from 'react';
@@ -34,7 +36,7 @@ export function catalogGraph(services: Service[]) {
 
 export const TopologyPage: React.FC = () => {
   const [zoom, setZoom] = useState<number>(1);
-  const [selectedNode, setSelectedNode] = useState<string | null>(null);
+  const { serviceFilter: selectedNode, setServiceFilter: setSelectedNode } = useFilters();
 
   const { data: services, isError, refetch, isLoading } = useQuery({
     queryKey: ['services'],
@@ -44,7 +46,7 @@ export const TopologyPage: React.FC = () => {
 
   const { data: incidents, isError: incidentError, refetch: retryIncidents } = useQuery({
     queryKey: ['incidents', 'topology'],
-    queryFn: () => api.getIncidents({ size: 50 }),
+    queryFn: () => api.getIncidents({ active: true, size: 50 }),
     refetchInterval: 60000,
   });
 
@@ -61,18 +63,18 @@ export const TopologyPage: React.FC = () => {
   if (isError && !services) return <QueryError resource="the service catalog" retry={() => void refetch()} />;
   if (isLoading) return <p role="status" className="p-5 text-text-muted">Loading the service catalog...</p>;
   return (
-    <div className="space-y-6 h-[calc(100vh-8.5rem)] flex flex-col">
+    <div className="topology space-y-4 flex flex-col">
       {isError && <p role="status" className="text-sm text-warning">Refresh failed. Showing the last available data.</p>}
       {/* Header & Controls */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-text-primary tracking-tight">Service Topology Graph</h1>
           <p className="text-xs text-text-muted mt-0.5">
-            Configured catalog dependencies (including seeded examples). Highlighted links connect two services named in the same active incident among the latest 50 incidents.
+            Configured catalog dependencies (including seeded examples). Highlighted links connect two services named in the same active incident among the 50 highest priority unresolved incidents.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
           <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface text-xs font-mono">
             <button
               onClick={() => setZoom((z) => Math.max(0.7, z - 0.1))}
@@ -101,16 +103,19 @@ export const TopologyPage: React.FC = () => {
       </div>
 
       {incidentError && <p role="status">Incident context could not refresh. <button className="underline" onClick={() => void retryIncidents()}>Retry incident context</button></p>}
-      {nodes.length === 0 && <p>No services in the catalog.</p>}
+      {nodes.length === 0 ? <p>No services in the catalog.</p> : !edges.length && <p className="text-xs text-text-muted">No dependencies are configured between these services.</p>}
+      <label className="text-sm">Inspect service <select className="p-2 border border-border bg-surface rounded" value={selectedNode} onChange={e => setSelectedNode(e.target.value)}>
+        <option value="">Select a node</option>{nodes.map(node => <option key={node.id}>{node.name}</option>)}
+      </select></label>
       {/* Main Canvas & Details Split */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-4 gap-6 min-h-0">
+      <div className="flex-1 grid grid-cols-1 xl:grid-cols-4 gap-6 min-h-0">
         {/* Interactive SVG Canvas */}
-        <div className="lg:col-span-3 rounded-xl bg-surface border border-border overflow-hidden relative flex items-center justify-center p-4">
+        <div className="xl:col-span-3 rounded-xl bg-surface border border-border overflow-auto relative p-4">
           <div
-            className="w-full h-full flex items-center justify-center transition-transform duration-150"
-            style={{ transform: `scale(${zoom})` }}
+            className="min-w-[760px] transition-[width] duration-150"
+            style={{ width: `${zoom * 100}%`, minWidth: 760 * zoom }}
           >
-            <svg viewBox={`0 0 1080 ${Math.max(250, Math.ceil(nodes.length / 4) * 145)}`} className="w-full h-full max-h-[500px]">
+            <svg viewBox={`0 0 1080 ${Math.max(250, Math.ceil(nodes.length / 4) * 145)}`} className="w-full">
               <defs>
                 <marker
                   id="arrow"
@@ -121,7 +126,7 @@ export const TopologyPage: React.FC = () => {
                   markerHeight="6"
                   orient="auto-start-reverse"
                 >
-                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--color-border)" />
+                  <path d="M 0 0 L 10 5 L 0 10 z" fill="var(--color-text-muted)" />
                 </marker>
                 <marker
                   id="arrow-critical"
@@ -153,11 +158,11 @@ export const TopologyPage: React.FC = () => {
                         target.x - 40
                       } ${target.y + 35}, ${target.x} ${target.y + 35}`}
                       fill="none"
-                      stroke={isAffectedEdge ? 'var(--color-critical)' : 'var(--color-border)'}
+                      stroke={isAffectedEdge ? 'var(--color-critical)' : 'var(--color-text-muted)'}
                       strokeWidth={isAffectedEdge ? 2.5 : 1.5}
                       strokeDasharray={isAffectedEdge ? '5 3' : 'none'}
                       markerEnd={isAffectedEdge ? 'url(#arrow-critical)' : 'url(#arrow)'}
-                      className={isAffectedEdge ? 'animate-pulse' : ''}
+
                     />
                   </g>
                 );
@@ -167,6 +172,7 @@ export const TopologyPage: React.FC = () => {
               {nodes.map((node) => {
                 const svc = serviceMap.get(node.name);
                 const isAffected = affectedServicesSet.has(identity(node.name)) || (svc?.activeIncidentsCount ?? 0) > 0;
+                const subtitle = node.tier + ' | P95: ' + formatLatency(svc?.p95LatencyMs);
                 const isSelected = selectedNode === node.name;
                 const isHealthy = svc?.healthStatus === 'HEALTHY' && !isAffected;
 
@@ -175,12 +181,13 @@ export const TopologyPage: React.FC = () => {
                     key={node.id}
                     transform={`translate(${node.x}, ${node.y})`}
                     className="cursor-pointer group"
-                    role="button" tabIndex={0} aria-label={node.name} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedNode(node.name); } }}
+                    role="button" tabIndex={0} aria-label={node.name + ' ' + subtitle} aria-pressed={isSelected}
+                    onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setSelectedNode(node.name); } }}
                     onClick={() => setSelectedNode(node.name)}
                   >
                     {/* Node Card Box */}
                     <rect
-                      width="170"
+                      width="218"
                       height="70"
                       rx="10"
                       className={`transition-all duration-150 ${
@@ -202,18 +209,18 @@ export const TopologyPage: React.FC = () => {
 
                     {/* Service Name & Tier */}
                     <text
-                      x="32"
+                      textLength={node.name.length > 22 ? 176 : undefined} lengthAdjust="spacingAndGlyphs" x="32"
                       y="28"
                       className="fill-text-primary font-mono text-[13px] font-bold select-none"
                     >
                       {node.name}
                     </text>
-                    <text
+                    <text aria-hidden="true"
                       x="20"
                       y="52"
                       className="fill-text-muted font-mono text-[10px] select-none"
                     >
-                      {node.tier} | P95: {formatLatency(svc?.p95LatencyMs)}
+                      {' ' + subtitle}
                     </text>
                   </g>
                 );
@@ -293,12 +300,12 @@ export const TopologyPage: React.FC = () => {
 
               <p className="text-xs">{activeNodeData.recentAnomaliesCount} recent anomalies · {activeNodeData.activeIncidentsCount} active incidents</p>
               {activeIncidents.filter(i => i.affectedServices.some(s => identity(s) === identity(activeNodeData.name))).map(i =>
-                <Link key={i.id} className="block text-accent-primary underline" to={`/incidents/${encodeURIComponent(i.id)}`}>{i.title}</Link>)}
+                <Link key={i.id} className="block text-accent-primary underline" to={`/incidents/${encodeURIComponent(i.id)}`}>{incidentName(i.title)}</Link>)}
               <Link
                 to={`/services/${encodeURIComponent(activeNodeData.name)}`}
                 className="mt-4 block w-full py-2 rounded-lg bg-accent-primary text-[color:var(--on-accent)] text-center text-xs font-mono font-bold hover:bg-accent-primary/90 transition-colors"
               >
-                Inspect Telemetry Dossier →
+                Inspect service →
               </Link>
             </div>
           ) : (

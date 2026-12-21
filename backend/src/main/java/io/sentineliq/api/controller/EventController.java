@@ -2,9 +2,10 @@ package io.sentineliq.api.controller;
 
 import io.sentineliq.config.access.RequiresAccess;
 import static io.sentineliq.config.access.RequiresAccess.Capability.*;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.EventEnvelopeDto;
+import io.sentineliq.api.dto.PageResponse;
 import io.sentineliq.domain.model.EventEntity;
 import io.sentineliq.domain.model.Severity;
 import io.sentineliq.domain.repository.EventRepository;
@@ -34,7 +35,7 @@ public class EventController {
 
     @RequiresAccess(READ)
     @GetMapping
-    public ResponseEntity<Page<EventEnvelopeDto>> getEvents(
+    public ResponseEntity<PageResponse<EventEnvelopeDto>> getEvents(
             @RequestParam(required = false) String service,
             @RequestParam(required = false) Severity severity,
             @RequestParam(required = false) String eventType,
@@ -53,7 +54,7 @@ public class EventController {
 
         Page<EventEnvelopeDto> results = eventRepository.findFiltered(cleanService, severity, cleanEventType, cleanSearch, from, to, pageRequest)
                 .map(this::toDto);
-        return ResponseEntity.ok(results);
+        return ResponseEntity.ok(PageResponse.from(results));
     }
 
     @RequiresAccess(READ)

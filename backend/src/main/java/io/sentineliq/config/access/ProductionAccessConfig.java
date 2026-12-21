@@ -18,6 +18,13 @@ import io.sentineliq.config.access.RequiresAccess.Capability;
 @Configuration
 @Profile("prod")
 public class ProductionAccessConfig implements WebMvcConfigurer {
+    @Bean("certificateGrants")
+    org.springframework.boot.health.contributor.HealthIndicator certificateGrants(
+            FilterRegistrationBean<CertificateAccess> registration) {
+        return () -> registration.getFilter().ready()
+                ? org.springframework.boot.health.contributor.Health.up().build()
+                : org.springframework.boot.health.contributor.Health.down().build();
+    }
     @Bean
     FilterRegistrationBean<CertificateAccess> productionCertificateAccess(
             @Value("${sentineliq.security.grants-file}") Path file,

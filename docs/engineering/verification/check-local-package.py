@@ -18,6 +18,9 @@ def main(path):
             missing = set(required).difference(names)
             if missing:
                 raise ValueError("Required entries missing: " + ", ".join(sorted(missing)))
+            corrupt = jar.testzip()
+            if corrupt is not None:
+                raise ValueError("Corrupt archive entry: " + corrupt)
             html = jar.read(classes + "static/index.html").decode("utf-8")
             assets = re.findall(r'(?:src|href)="(/assets/[^"]+)"', html)
             if not assets or any(classes + "static" + asset not in names for asset in assets):

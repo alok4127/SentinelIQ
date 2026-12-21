@@ -4,7 +4,7 @@ import io.sentineliq.application.service.*;
 import io.sentineliq.domain.repository.IncidentEvidenceRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
@@ -54,6 +54,83 @@ class InvestigationIntegrationTest {
                 insert into incident_evidence(id,incident_id,event_id,anomaly_id,type,weight,explanation)
                 values (?,?,?,?,'SERVICE_MATCH',0.25,?)
                 """, id, incident, event, anomaly, "Recorded reason " + id);
+    }
+
+    @Test
+    void paginatedListsKeepTheExistingJsonContractOnEmptyAndOutOfRangePages() throws Exception {
+        for (String path : List.of("/api/events", "/api/anomalies", "/api/incidents")) {
+            http.perform(get(path).param("service", "absent-service").param("page", "2").param("size", "7"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.content").isEmpty())
+                    .andExpect(jsonPath("$.number").value(2))
+                    .andExpect(jsonPath("$.size").value(7))
+                    .andExpect(jsonPath("$.totalElements").value(0))
+                    .andExpect(jsonPath("$.totalPages").value(0))
+                    .andExpect(jsonPath("$.numberOfElements").value(0))
+                    .andExpect(jsonPath("$.first").value(false))
+                    .andExpect(jsonPath("$.last").value(true))
+                    .andExpect(jsonPath("$.empty").value(true))
+                    .andExpect(jsonPath("$.pageable.pageNumber").value(2))
+                    .andExpect(jsonPath("$.pageable.pageSize").value(7))
+                    .andExpect(jsonPath("$.pageable.offset").value(14))
+                    .andExpect(jsonPath("$.pageable.paged").value(true))
+                    .andExpect(jsonPath("$.pageable.unpaged").value(false))
+                    .andExpect(jsonPath("$.pageable.sort.sorted").value(true))
+                    .andExpect(jsonPath("$.sort.empty").value(false))
+                    .andExpect(jsonPath("$.sort.unsorted").value(false));
+        }
+    }
+
+    @Test
+    void pageBoundsAreAppliedBeforeBuildingMetadata() throws Exception {
+        for (String path : List.of("/api/events", "/api/anomalies", "/api/incidents")) {
+            http.perform(get(path).param("page", "-1").param("size", "101"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.number").value(0))
+                    .andExpect(jsonPath("$.first").value(true))
+                    .andExpect(jsonPath("$.size").value(100))
+                    .andExpect(jsonPath("$.pageable.offset").value(0));
+            http.perform(get(path).param("size", "0"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errorCode").value("API_ERROR"));
+        }
+    }
+
+    @Test
+    void partialEventPageReportsFilteredTotalsAndKeepsEventOrder() throws Exception {
+        event("page-a", "prod", "2020-01-01 00:01:00");
+        event("page-b", "prod", "2020-01-01 00:02:00");
+        event("page-c", "prod", "2020-01-01 00:03:00");
+        http.perform(get("/api/events?service=orders&page=1&size=2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].eventId").value("page-a"))
+                .andExpect(jsonPath("$.numberOfElements").value(1))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.pageable.offset").value(2))
+                .andExpect(jsonPath("$.empty").value(false))
+                .andExpect(jsonPath("$.first").value(false))
+                .andExpect(jsonPath("$.last").value(true));
+    }
+
+    @Test
+    void prioritizesUnresolvedBeforePaginationAndSearchesOutsideFirstPage() throws Exception {
+        incident("first", "orders");
+        incident("second", "billing");
+        incident("third", "orders");
+        db.update("update incidents set severity='CRITICAL', status='ACKNOWLEDGED' where id='second'");
+        db.update("update incidents set status='RESOLVED' where id='third'");
+        http.perform(get("/api/incidents?active=true&size=1")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].id").value("second"))
+                .andExpect(jsonPath("$.sort.unsorted").value(true))
+                .andExpect(jsonPath("$.pageable.sort.empty").value(true))
+                .andExpect(jsonPath("$.totalPages").value(2))
+                .andExpect(jsonPath("$.last").value(false));
+        http.perform(get("/api/incidents?active=true&search=ORDERS")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.content[0].id").value("first"));
+        http.perform(get("/api/anomalies/absent")).andExpect(status().isNotFound());
     }
 
     @Test

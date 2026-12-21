@@ -210,3 +210,7 @@ The workspace has no Git metadata. The following inventory records implementatio
 - `infra/nginx/tls-stream.conf`
 - `simulator/simulator.py`
 - `simulator/test_simulator.py`
+
+## Local retest on 20 December 2026
+
+This update supersedes the earlier Windows forced-termination result for the current desktop build. The 36 frontend and 50 backend tests passed. On Windows, `windows_recovery.py` verified that a pending raw event survived a forced stop, normalized once after reopening the same file, and stayed deduplicated. A new event was written and received over SSE. The package checker and secure Compose configuration checks passed. The HTTP dashboard was exercised separately with synthetic telemetry. PostgreSQL, broker, cache and gateway integration still require a running stack.

@@ -1,6 +1,6 @@
 package io.sentineliq.application.service;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.domain.model.ServiceNames;
 import io.sentineliq.domain.repository.ServiceRepository;
 import java.time.Instant;

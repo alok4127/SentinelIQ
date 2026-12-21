@@ -7,7 +7,7 @@ import org.apache.kafka.clients.admin.Admin;
 import org.apache.kafka.clients.admin.DescribeClusterOptions;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.SpringBootVersion;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Status;
 import org.springframework.kafka.config.KafkaListenerEndpointRegistry;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -52,6 +52,10 @@ public class SystemHealthService {
 
     @Value("${REDIS_PORT:6379}")
     private int redisPort;
+    @Value("${sentineliq.redis.tls:false}") private boolean redisTls;
+    @Value("${sentineliq.redis.ca-file:}") private String redisCa;
+    @Value("${sentineliq.redis.user:}") private String redisUser;
+    @Value("${sentineliq.redis.password-file:}") private String redisSecret;
 
     public SystemHealthService(org.springframework.jdbc.core.JdbcTemplate jdbc, IngestionWriteHealthIndicator database, ObjectProvider<Admin> brokerAdmin,
             ObjectProvider<KafkaListenerEndpointRegistry> listeners, EventPipelineDispatcher pipelineDispatcher,
@@ -111,7 +115,7 @@ public class SystemHealthService {
         long redisStart = System.currentTimeMillis();
         boolean reachable = probeRedis();
         health.setRedis(new SystemHealthDto.ComponentStatus(reachable ? "UP" : "OPTIMIZATION_FALLBACK",
-                "Infrastructure TCP endpoint " + redisHost + ":" + redisPort + (reachable ? " reachable" : " unavailable")
+                (reachable ? (redisTls ? "Authenticated TLS PING succeeded" : "PING succeeded") : "Redis PING unavailable")
                         + ". Application caching is not configured.", System.currentTimeMillis() - redisStart));
 
         // 5. Detector Status
@@ -135,7 +139,7 @@ public class SystemHealthService {
         boolean kafkaOk = !isKafka || ("UP".equals(health.getKafka().getStatus())
                 && "UP".equals(health.getConsumers().getStatus()));
 
-        if (backendUp && dbUp && kafkaOk) {
+        if (backendUp && dbUp && kafkaOk && (!redisTls || reachable)) {
             health.setStatus("UP");
         } else if (backendUp && dbUp) {
             health.setStatus("DEGRADED");
@@ -152,10 +156,14 @@ public class SystemHealthService {
         if (connected) {
             try {
                 var counts = jdbc.queryForMap("""
-                        SELECT count(*) AS pending, count(CASE WHEN attempts > 0 THEN 1 END) AS retried
+                        SELECT count(*) AS pending, count(CASE WHEN attempts > 0 THEN 1 END) AS retried,
+                            count(CASE WHEN kind='DLQ' THEN 1 END) AS dlq,
+                            count(CASE WHEN available_at < CURRENT_TIMESTAMP - INTERVAL '5' MINUTE THEN 1 END) AS overdue
                         FROM event_outbox WHERE completed=false
                         """);
                 metrics.put("outboxCountsAvailable", true);
+                metrics.put("outboxOverdue", counts.get("overdue"));
+                metrics.put("outboxDeadLettersPending", counts.get("dlq"));
                 metrics.put("outboxPending", counts.get("pending"));
                 metrics.put("outboxPendingRetried", counts.get("retried"));
             } catch (org.springframework.dao.DataAccessException unavailable) {
@@ -188,11 +196,53 @@ public class SystemHealthService {
     }
 
     private boolean probeRedis() {
-        try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(redisHost, redisPort), 400);
-            return true;
-        } catch (java.io.IOException unavailable) {
+        if (!redisTls && (!redisUser.isBlank() || !redisSecret.isBlank())) return false;
+        try (Socket transport = new Socket()) {
+            transport.connect(new InetSocketAddress(redisHost, redisPort), 800);
+            transport.setSoTimeout(800);
+            if (!redisTls) return exchange(transport);
+            var trust = java.security.KeyStore.getInstance("PKCS12");
+            trust.load(null, null);
+            try (var input = java.nio.file.Files.newInputStream(java.nio.file.Path.of(redisCa))) {
+                int index = 0;
+                for (var cert : java.security.cert.CertificateFactory.getInstance("X.509").generateCertificates(input))
+                    trust.setCertificateEntry("ca-" + index++, cert);
+                if (index == 0) return false;
+            }
+            var managers = javax.net.ssl.TrustManagerFactory.getInstance(javax.net.ssl.TrustManagerFactory.getDefaultAlgorithm());
+            managers.init(trust);
+            var context = javax.net.ssl.SSLContext.getInstance("TLS");
+            context.init(null, managers.getTrustManagers(), null);
+            try (var tls = (javax.net.ssl.SSLSocket)context.getSocketFactory().createSocket(transport,redisHost,redisPort,true)) {
+                var params = tls.getSSLParameters();
+                params.setEndpointIdentificationAlgorithm("HTTPS");
+                tls.setSSLParameters(params);
+                tls.startHandshake();
+                return exchange(tls);
+            }
+        } catch (java.io.IOException | java.security.GeneralSecurityException | IllegalArgumentException unavailable) {
             return false;
         }
+    }
+
+    private boolean exchange(Socket socket) throws java.io.IOException {
+        var out = socket.getOutputStream();
+        var in = socket.getInputStream();
+        if (redisTls) {
+            var password = java.nio.file.Files.readString(java.nio.file.Path.of(redisSecret)).stripTrailing();
+            if (password.isBlank() || redisUser.isBlank()) return false;
+            out.write("*3\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+            for (String value : java.util.List.of("AUTH",redisUser,password)) {
+                byte[] data = value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+                out.write(("$" + data.length + "\r\n").getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+                out.write(data);
+                out.write(new byte[]{13,10});
+            }
+            out.flush();
+            if (!"+OK\r\n".equals(new String(in.readNBytes(5),java.nio.charset.StandardCharsets.US_ASCII))) return false;
+        }
+        out.write("*1\r\n$4\r\nPING\r\n".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        out.flush();
+        return "+PONG\r\n".equals(new String(in.readNBytes(7),java.nio.charset.StandardCharsets.US_ASCII));
     }
 }

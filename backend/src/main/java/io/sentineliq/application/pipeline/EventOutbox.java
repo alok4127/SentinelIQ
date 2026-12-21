@@ -1,9 +1,9 @@
 package io.sentineliq.application.pipeline;
 
 import io.sentineliq.domain.repository.ProcessingRecordRepository;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,7 +54,7 @@ public class EventOutbox {
     private JsonNode jsonPayload(String payload) {
         try {
             return mapper.readTree(payload);
-        } catch (com.fasterxml.jackson.core.JsonProcessingException malformed) {
+        } catch (tools.jackson.core.JacksonException malformed) {
             throw new IllegalStateException("Invalid persisted or delivered event JSON", malformed);
         }
     }

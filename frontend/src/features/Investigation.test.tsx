@@ -60,7 +60,7 @@ it('recovers incident detail from an outage and distinguishes occurrence, anomal
   const labels = Array.from(el.querySelectorAll('li strong'), e => e.textContent);
   expect(labels).toEqual(['Event occurred', 'Anomaly window ended', 'Evidence recorded', 'Evidence recorded']);
   expect(el.textContent).toContain('observed 100, baseline 10');
-  expect(el.textContent).toContain('1 distinct telemetry events');
+  expect(el.textContent).toMatch(/1 anomaly · 1 distinct telemetry event\b/);
 });
 
 it('shows an empty investigation without inventing a candidate', async () => {
@@ -78,7 +78,7 @@ it('renders only configured, known dependency endpoints and opens the selected s
   const { el } = await render(<TopologyPage />); await settle();
   expect(el.querySelectorAll('svg g[role=button]')).toHaveLength(3);
   expect(el.querySelectorAll('path[marker-end]')).toHaveLength(1);
-  act(() => el.querySelector('[aria-label="checkout"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+  act(() => el.querySelector('[aria-label="checkout core | P95: —"]')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
   expect(el.querySelector('a[href="/services/checkout"]')).toBeTruthy();
   expect(el.querySelector('a[href="/incidents/i"]')?.textContent).toBe('Checkout delays');
 });

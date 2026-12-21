@@ -32,6 +32,8 @@ export default defineConfig({
     },
   },
   build: {
+    // Spring permits same-origin fonts and blocks inline data URLs.
+    assetsInlineLimit: 0,
     rollupOptions: {
       output: {
         manualChunks: {

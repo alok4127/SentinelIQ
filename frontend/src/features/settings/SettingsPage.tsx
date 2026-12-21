@@ -20,7 +20,7 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h1 className="text-xl font-bold text-text-primary tracking-tight">Console Preferences</h1>
         <p className="text-xs text-text-muted mt-0.5">
-          Appearance, accessibility settings, and background refresh rhythm
+          Appearance and recovery preferences for this browser
         </p>
       </div>
 
@@ -32,7 +32,7 @@ export const SettingsPage: React.FC = () => {
             <h3 className="font-semibold text-sm text-text-primary">Interface Theme</h3>
           </div>
           <p className="text-xs text-text-muted">
-            White and terracotta is the default appearance. Dark mode uses warm charcoal surfaces and a softer terracotta accent. Choose System to follow your device.
+            Light mode pairs signal red with charcoal navigation. Dark mode uses merlot and white. Choose System to follow your device.
           </p>
 
           <div className="grid grid-cols-3 gap-3 max-w-md pt-2">
@@ -131,7 +131,7 @@ export const SettingsPage: React.FC = () => {
             <h3 className="font-semibold text-sm text-text-primary">Polling Cadence</h3>
           </div>
           <p className="text-xs text-text-muted">
-            Configure background polling interval when SSE connection is temporarily reconnecting.
+            During stream outages, refresh active views at this interval. Regular polling continues. Missed stream messages cannot be replayed.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg pt-2 text-xs font-mono">

@@ -2,7 +2,48 @@
 
 ## Select an artifact for deployment
 
-The executable currently in backend/target is a retained Phase 2 build. Its filename and Boot version match the current project, but it lacks V3/V4 and the production access-control classes. Preserve it as historical evidence. Use the approved Windows gate's staged artifact and recorded SHA-256 for verification. It stages the existing frontend output without rebuilding it, executes all backend test classes through Maven verify and records the complete archive listing. For this release, run the prod-mtls gate with runner-provided disposable certificates and a fresh H2 database. A build-only result or local-http PASS is insufficient to demonstrate production access control. Deployment remains on hold. [Operator procedure](verification/APPROVED-RUNNER.md) · [Recorded artifact and status](verification/RELEASE-STATUS.md)
+The recovered desktop archive includes all four migrations and the rebuilt dashboard.
+See [the recovery report](verification/RECOVERY.md) for the tested scope.
+Run a clean build and the isolated service and certificate checks before production.
+
+### Service credentials
+
+Use a private secret directory outside the project for each mount. The service user must
+be able to read it. Never distribute signing keys or mount an administrator's credentials
+in the application.
+
+* `SENTINELIQ_DB_APP_USER` is a non-owner with required DML and sequence privileges.
+  `SENTINELIQ_DB_CLIENT_SECRETS` contains spring.datasource.password,
+  spring.flyway.user and spring.flyway.password. Keep the DDL owner separate.
+  Configure PostgreSQL server verification for any cross-host deployment.
+* `SENTINELIQ_KAFKA_BROKER_SECRETS` supplies broker.p12, trust.p12, broker.pass,
+  trust.pass and health.properties. Use a DNS SAN of kafka and server and client EKUs.
+  `SENTINELIQ_KAFKA_SUPER_USERS` lists only broker and bootstrap administrator principals.
+  Pre-create sentineliq.events.raw and sentineliq.dlq. Grant the client read, write and
+  describe on raw, write and describe on DLQ, consumer group read on
+  sentineliq-processor-group, cluster describe and the necessary idempotent producer
+  permission. `SENTINELIQ_KAFKA_CLIENT_SECRETS` contains client.p12, trust.p12,
+  spring.kafka.ssl.key-store-password, spring.kafka.ssl.key-password and
+  spring.kafka.ssl.trust-store-password. Require hostname verification in health.properties.
+* `SENTINELIQ_REDIS_SECRETS` supplies cert.pem, key.pem, ca.pem and users.acl.
+  Require a redis DNS SAN, disable the default account and grant only PING to health.
+  Set a hashed Redis password in the ACL. `SENTINELIQ_REDIS_CLIENT_SECRETS`
+  contains ca.pem and password. An unauthenticated PING must return NOAUTH.
+* Each SHA-256 client fingerprint maps to a subject and exactly one of role or permissions.
+  VIEWER has READ. OPERATOR adds INVESTIGATE and OPERATE. ADMINISTRATOR adds RESOLVE
+  and INGEST. Give service producers only INGEST. Rotate by adding a new pin, confirming
+  access, retiring the old pin and testing denial. Reloads occur on access after a one-second
+  cache interval. Existing streams revalidate on each send. Recreate replicas if a mounted
+  file still points at the old inode. Revoke compromised certificates at the issuer too.
+* Monitor liveness and write readiness on loopback at port 8081. Alert on failed writes,
+  overdue or retried outbox work, unavailable consumers and grant errors. Remove unhealthy
+  replicas from write routing. Preserve pending rows and replay the original event IDs
+  after recovery. Forward ALERT, RECOVERY and AUDIT lines to restricted log storage.
+* For PostgreSQL backups include docker-compose.backup.yml after docker-compose.secure.yml
+  and enable the backup profile. Set SENTINELIQ_BACKUP_USER, SENTINELIQ_BACKUP_DIR
+  and SENTINELIQ_BACKUP_PGPASS. Use a restricted read role, encrypted storage and an
+  off-host retention policy. Rehearse restore against a new sentineliq_restore_ database
+  only. Reapply grants and compare event, incident, audit and receipt counts before cutover.
 
 The secure configuration has passed Compose model validation. Application and container runtime acceptance still require an approved runner. Public deployment is NOT APPROVED.
 

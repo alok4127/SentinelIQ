@@ -1,6 +1,6 @@
 package io.sentineliq.application.pipeline;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.EventEnvelopeDto;
 import io.sentineliq.application.service.EventNormalizationService;
 import org.slf4j.Logger;

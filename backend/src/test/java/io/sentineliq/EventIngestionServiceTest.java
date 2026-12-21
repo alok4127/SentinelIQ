@@ -1,6 +1,6 @@
 package io.sentineliq;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.*;
 import io.sentineliq.application.pipeline.*;
 import io.sentineliq.application.service.*;
@@ -11,7 +11,7 @@ import io.sentineliq.infrastructure.sse.SseBroadcasterService;
 import jakarta.validation.Validator;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -149,7 +149,7 @@ class EventIngestionServiceTest {
         var items = mapper.createArrayNode();
         items.add(mapper.valueToTree(event("mixed")));
         var invalid = mapper.valueToTree(event("bad"));
-        ((com.fasterxml.jackson.databind.node.ObjectNode) invalid).put("severity", "unknown\"severity");
+        ((tools.jackson.databind.node.ObjectNode) invalid).put("severity", "unknown\"severity");
         items.add(invalid);
         items.addNull();
         var missingService = event("blank-service");
@@ -433,7 +433,7 @@ class EventIngestionServiceTest {
         consumer.consume(new org.apache.kafka.clients.consumer.ConsumerRecord<>("raw", 0, 12L,
                 event.getService(), mapper.writeValueAsString(event)));
         String persisted = db.queryForObject("select payload from event_outbox where kind='NORMALIZE' and event_id=?", String.class, event.getEventId());
-        assertEquals("ok", mapper.readTree(persisted).path("message").asText());
+        assertEquals("ok", mapper.readTree(persisted).path("message").asString());
         assertEquals(1, count("select count(*) from event_outbox where kind='DLQ' and routing_key=?", event.getEventId()));
         var broken = new org.apache.kafka.clients.consumer.ConsumerRecord<>("raw", 3, 41L, "service", "{invalid");
         consumer.consume(broken);

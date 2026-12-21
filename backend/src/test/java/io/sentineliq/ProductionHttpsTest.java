@@ -1,10 +1,10 @@
 package io.sentineliq;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.web.servlet.context.ServletWebServerApplicationContext;
+import org.springframework.boot.web.server.servlet.context.ServletWebServerApplicationContext;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.net.ssl.*;
@@ -86,12 +86,17 @@ class ProductionHttpsTest {
     @Test void authenticatedHttpAndDurableProcessingShareTheProductionBoundary() throws Exception {
         var server = identity("server", "serverAuth");
         var reader = identity("reader", "clientAuth");
+        var operator = identity("operator", "clientAuth");
+        var admin = identity("admin", "clientAuth");
         var producer = identity("producer", "clientAuth");
         var files = new HashMap<String, String>();
         files.put("server.pem", pem("CERTIFICATE", server.certificate().getEncoded()));
         files.put("key.pem", pem("PRIVATE KEY", server.keys().getKey("server", password.toCharArray()).getEncoded()));
-        files.put("clients.pem", pem("CERTIFICATE", reader.certificate().getEncoded()) + pem("CERTIFICATE", producer.certificate().getEncoded()));
-        files.put("grants.json", json.writeValueAsString(Map.of(reader.pin(), Map.of("subject","reader","permissions",List.of("READ")),
+        files.put("clients.pem", pem("CERTIFICATE", reader.certificate().getEncoded()) + pem("CERTIFICATE", operator.certificate().getEncoded())
+                + pem("CERTIFICATE", admin.certificate().getEncoded()) + pem("CERTIFICATE", producer.certificate().getEncoded()));
+        files.put("grants.json", json.writeValueAsString(Map.of(reader.pin(), Map.of("subject","reader","role","VIEWER"),
+                operator.pin(), Map.of("subject","operator","role","OPERATOR"),
+                admin.pin(), Map.of("subject","admin","role","ADMINISTRATOR"),
                 producer.pin(), Map.of("subject","producer","permissions",List.of("INGEST")))));
         for (var file : files.entrySet()) Files.writeString(temp.resolve(file.getKey()), file.getValue(), StandardCharsets.US_ASCII);
         try (var app = new SpringApplicationBuilder(SentinelIqApplication.class).run(
@@ -117,7 +122,14 @@ class ProductionHttpsTest {
             assertThrows(IOException.class, () -> send(unsigned, base.resolve("/api/access"), null, false));
             var access = send(read, base.resolve("/api/access"), null, false);
             assertEquals(200, access.statusCode());
-            assertEquals("reader", json.readTree(access.body()).path("subject").asText());
+            assertEquals("reader", json.readTree(access.body()).path("subject").asString());
+            assertEquals("max-age=31536000",access.headers().firstValue("Strict-Transport-Security").orElseThrow());
+            assertEquals("no-store",access.headers().firstValue("Cache-Control").orElseThrow());
+            assertTrue(access.headers().firstValue("Content-Security-Policy").orElseThrow().contains("frame-ancestors 'none'"));
+            assertEquals(403,send(read,base.resolve("/api/system/health"),null,false).statusCode());
+            assertEquals(200,send(client(operator,server),base.resolve("/api/system/health"),null,false).statusCode());
+            assertEquals(200,send(client(admin,server),base.resolve("/api/system/health"),null,false).statusCode());
+            assertTrue(send(client(admin,server),base.resolve("/actuator/health"),null,false).statusCode() >= 400);
             String id = UUID.randomUUID().toString();
             String body = json.writeValueAsString(Map.of("events", List.of(Map.of("eventId", id, "schemaVersion", "1",
                     "occurredAt", Instant.now().toString(), "source", "fixture", "service", "tls-test", "environment", "test",
@@ -125,6 +137,8 @@ class ProductionHttpsTest {
             URI ingest = base.resolve("/api/ingest/events");
             assertEquals(403, send(read, ingest, body, true).statusCode());
             assertEquals(403, send(write, ingest, body, false).statusCode());
+            assertEquals(403,send(client(operator,server),ingest,body,true).statusCode());
+            assertEquals(400,send(write,ingest,"{",true).statusCode());
             var accepted = send(write, ingest, body, true);
             assertEquals(200, accepted.statusCode());
             assertEquals(1, json.readTree(accepted.body()).path("accepted").intValue());
@@ -138,6 +152,11 @@ class ProductionHttpsTest {
             assertEquals(1, json.readTree(duplicate.body()).path("duplicates").intValue());
             assertEquals(1, db.queryForObject("select count(*) from events where event_id=?", Integer.class, id));
             assertEquals(403, send(write, base.resolve("/api/events/" + id), null, false).statusCode());
+            Files.writeString(temp.resolve("grants.json"), json.writeValueAsString(Map.of(
+                    admin.pin(), Map.of("subject","admin","role","ADMINISTRATOR"))));
+            await().atMost(Duration.ofSeconds(5)).untilAsserted(() ->
+                    assertEquals(403, send(read,base.resolve("/api/access"),null,false).statusCode()));
+            assertEquals(403,send(write,ingest,body,true).statusCode());
         }
     }
 }

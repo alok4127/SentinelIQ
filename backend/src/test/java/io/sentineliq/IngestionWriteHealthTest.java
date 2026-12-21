@@ -7,7 +7,7 @@ import org.junit.jupiter.api.io.TempDir;
 import io.sentineliq.application.service.IngestionWriteHealthIndicator;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.actuate.health.Status;
+import org.springframework.boot.health.contributor.Status;
 
 import static org.junit.jupiter.api.Assertions.*;
 

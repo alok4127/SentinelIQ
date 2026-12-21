@@ -1,5 +1,5 @@
-import { createContext, useContext, type PropsWithChildren } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { createContext, useContext, useEffect, type PropsWithChildren } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError, type Capability } from '../services/api';
 
 
@@ -9,8 +9,16 @@ export function usePermission(capability: Capability) {
 }
 
 export function AccessProvider({ children }: PropsWithChildren) {
-  const query = useQuery({ queryKey: ['access'], queryFn: api.getAccess, staleTime: 60000, refetchInterval: state => state.state.status === 'error' ? 15000 : false });
-  if (query.error instanceof ApiError && [401, 403].includes(query.error.status)) {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ['access'], queryFn: api.getAccess, staleTime: 60000, refetchInterval: state => state.state.status === 'error' ? 15000 : 30000 });
+  const denied = query.error instanceof ApiError && [401, 403].includes(query.error.status);
+  useEffect(() => {
+    if (denied) {
+      client.removeQueries({ predicate: entry => entry.queryKey[0] !== 'access' });
+      client.getMutationCache().clear();
+    }
+  }, [client, denied]);
+  if (denied) {
     return <section role="alert" className="p-4 text-text-primary">
       Dashboard access was denied. Check the client certificate and its READ grant.
       <button className="ml-2 underline" onClick={() => void query.refetch()}>Retry</button>

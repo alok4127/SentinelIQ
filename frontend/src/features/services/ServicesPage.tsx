@@ -1,6 +1,7 @@
+import { useFilters } from '../../hooks/useFilters';
 import { QueryError } from '../../components/QueryError';
 import { formatLatency } from '../../services/formatLatency';
-import React, { useState, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { Link } from 'react-router-dom';
@@ -8,8 +9,8 @@ import { Server, Search, Filter, ShieldCheck, AlertTriangle, Activity } from 'lu
 import { Service } from '../../types';
 
 export const ServicesPage: React.FC = () => {
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [healthFilter, setHealthFilter] = useState<string>('');
+  const { searchQuery, setSearchQuery, field, update } = useFilters();
+  const healthFilter = field('health');
 
   const { data: services, isLoading, isError, refetch } = useQuery({
     queryKey: ['services'],
@@ -22,7 +23,7 @@ export const ServicesPage: React.FC = () => {
     return services.filter((s) => {
       const matchesSearch =
         s.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        s.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (s.description ?? '').toLowerCase().includes(searchQuery.toLowerCase()) ||
         s.tier.toLowerCase().includes(searchQuery.toLowerCase());
       const matchesHealth = !healthFilter || s.healthStatus === healthFilter;
       return matchesSearch && matchesHealth;
@@ -52,7 +53,7 @@ export const ServicesPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-text-primary tracking-tight">Service Catalog & Health</h1>
           <p className="text-xs text-text-muted mt-0.5">
-            Explicitly versioned microservices, upstream dependencies, and real-time SLA metrics
+            Inspect service readings, dependencies and associated incidents
           </p>
         </div>
 
@@ -72,58 +73,29 @@ export const ServicesPage: React.FC = () => {
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface text-xs font-mono">
             <Filter className="w-3.5 h-3.5 text-text-muted" />
             <select aria-label="Health filter" value={healthFilter}
-              onChange={(e) => setHealthFilter(e.target.value)}
+              onChange={(e) => update('health', e.target.value)}
               className="bg-transparent text-text-primary outline-none cursor-pointer"
             >
               <option value="">All Health States</option>
               <option value="HEALTHY">HEALTHY</option>
               <option value="DEGRADED">DEGRADED</option>
+              <option value="UNHEALTHY">UNHEALTHY</option>
               <option value="CRITICAL">CRITICAL</option>
             </select>
           </div>
         </div>
       </div>
 
-      {/* Top Health Distribution Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 font-mono text-xs">
-        <div className="p-3.5 rounded-xl bg-surface border border-border flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <ShieldCheck className="w-4 h-4 text-success" />
-            <div>
-              <span className="text-[10px] text-text-muted uppercase">Healthy Tier</span>
-              <div className="text-lg font-bold text-success">{healthyCount} / {allServices.length}</div>
-            </div>
-          </div>
-          <span className="text-[10px] text-text-muted">Nominal latency</span>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-surface border border-border flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="w-4 h-4 text-warning" />
-            <div>
-              <span className="text-[10px] text-text-muted uppercase">Degraded Tier</span>
-              <div className="text-lg font-bold text-warning">{degradedCount}</div>
-            </div>
-          </div>
-          <span className="text-[10px] text-text-muted">Elevated p95 / pool pressure</span>
-        </div>
-
-        <div className="p-3.5 rounded-xl bg-surface border border-border flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <Activity className="w-4 h-4 text-critical" />
-            <div>
-              <span className="text-[10px] text-text-muted uppercase">Critical / Outage</span>
-              <div className="text-lg font-bold text-critical">{criticalCount}</div>
-            </div>
-          </div>
-          <span className="text-[10px] text-text-muted">Tripped circuit breaker</span>
-        </div>
+      <div className="catalog-health">
+        <span><ShieldCheck size={16}/> Healthy <b>{healthyCount} / {allServices.length}</b></span>
+        <span><AlertTriangle size={16}/> Degraded <b>{degradedCount}</b></span>
+        <span><Activity size={16}/> Critical <b>{criticalCount}</b></span>
       </div>
 
       {/* Services Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <div className="service-list">
         {filteredServices.length === 0 ? (
-          <div className="col-span-3 p-12 text-center text-xs font-mono text-text-muted border border-dashed border-border rounded-xl">
+          <div className="col-span-full p-12 text-center text-xs font-mono text-text-muted border border-dashed border-border rounded-xl">
             No microservices match current search and health filter criteria.
           </div>
         ) : (
@@ -162,7 +134,7 @@ export const ServicesPage: React.FC = () => {
 
               <div className="pt-3 border-t border-border space-y-3">
                 {/* Metric Row */}
-                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
+                <div className="service-rates font-mono text-xs">
                   <div className="p-2 rounded-lg bg-raised">
                     <span className="text-[10px] text-text-muted block">Throughput</span>
                     <span className="font-bold text-text-primary">{svc.throughputRps} eps</span>

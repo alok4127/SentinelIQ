@@ -53,6 +53,11 @@ export const SystemHealthPage: React.FC = () => {
         </button>
       </div>
 
+      <section className="rounded-xl border border-border bg-surface p-4">
+        <h2 className="font-semibold">Ingestion outbox · {health?.metrics.databaseWriteReady == null ? 'Write state unknown' : health.metrics.databaseWriteReady ? 'Writable' : 'Writes blocked'}</h2>
+        <p className="text-sm">Overdue {health?.metrics.outboxOverdue ?? '—'} · Pending dead letters {health?.metrics.outboxDeadLettersPending ?? '—'} · Checked {health?.timestamp ? new Date(health.timestamp).toLocaleString() : '—'}</p>
+        <p className="text-sm text-text-secondary">Pending: {health?.metrics.outboxPending ?? 'Unavailable'} · Previously failed and awaiting completion: {health?.metrics.outboxPendingRetried ?? 'Unavailable'}</p>
+      </section>
       {/* Cluster Health Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {components.map((c) => {
@@ -64,7 +69,7 @@ export const SystemHealthPage: React.FC = () => {
           return (
             <div key={c.key} className="p-4 rounded-xl bg-surface border border-border flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between mb-2">
+                <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
                   <div className="flex items-center gap-2">
                     <Icon className="w-4 h-4 text-accent-primary" />
                     <h3 className="font-semibold text-sm text-text-primary">{c.name}</h3>
@@ -74,11 +79,11 @@ export const SystemHealthPage: React.FC = () => {
                       isUp
                         ? 'badge-success'
                         : isOptimization
-                        ? 'badge-info'
+                        ? 'badge-neutral'
                         : status === 'DEGRADED' ? 'badge-warning' : 'badge-critical'
                     }`}
                   >
-                    {status}
+                    {status.replace(/_/g, ' ')}
                   </span>
                 </div>
                 <p className="text-xs text-text-secondary font-mono leading-relaxed">{c.data?.details || 'N/A'}</p>
@@ -95,10 +100,7 @@ export const SystemHealthPage: React.FC = () => {
         })}
       </div>
 
-      <section className="rounded-xl border border-border bg-surface p-4">
-        <h2 className="font-semibold">Ingestion outbox</h2>
-        <p className="text-sm text-text-secondary">Pending: {health?.metrics.outboxPending ?? 'Unavailable'} · Previously failed and awaiting completion: {health?.metrics.outboxPendingRetried ?? 'Unavailable'}</p>
-      </section>
+
 
     </div>
   );

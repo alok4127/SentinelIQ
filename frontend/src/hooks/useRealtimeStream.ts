@@ -6,6 +6,8 @@ import { SseMessage } from '../types';
 export type ConnectionStatus = 'CONNECTED' | 'CONNECTING' | 'DISCONNECTED';
 interface StreamState {
   status: ConnectionStatus;
+  reconnecting?: boolean;
+  lastGap?: number;
   recentEvents: SseMessage[];
   lastEventAt: string | null;
 }
@@ -50,6 +52,8 @@ export function RealtimeStreamProvider({ children }: PropsWithChildren) {
     let interrupted = false;
     let delay = 1000;
     let retry: number | undefined;
+    let watchdog: number | undefined;
+    let activity: (() => void) | undefined;
     let flush: number | undefined;
     let disconnect: (() => void) | undefined;
     const families = new Set<string>();
@@ -82,10 +86,12 @@ export function RealtimeStreamProvider({ children }: PropsWithChildren) {
       const type = event.type;
       const now = new Date().toISOString();
       if (type === 'CONNECTED' && data.status === 'CONNECTED') {
+        activity?.();
         setState(prev => ({ ...prev, lastEventAt: now }));
         return;
       }
       if (data.type !== type || typeof data.eventId !== 'string' || !isObject(data.payload)) return;
+      activity?.();
       if (type === 'HEARTBEAT') {
         setState(prev => ({ ...prev, lastEventAt: now }));
         return;
@@ -126,10 +132,12 @@ export function RealtimeStreamProvider({ children }: PropsWithChildren) {
 
     function connect() {
       if (!active) return;
-      setState(prev => ({ ...prev, status: 'CONNECTING' }));
+      setState(prev => ({ ...prev, status: 'CONNECTING', reconnecting: interrupted }));
       const source = new EventSource('/api/stream');
       eventTypes.forEach(type => source.addEventListener(type, receive));
       disconnect = () => {
+        window.clearTimeout(watchdog);
+        activity = undefined;
         source.onopen = null;
         source.onerror = null;
         eventTypes.forEach(type => source.removeEventListener(type, receive));
@@ -137,16 +145,19 @@ export function RealtimeStreamProvider({ children }: PropsWithChildren) {
         disconnect = undefined;
       };
       source.onopen = () => {
-        setState(prev => ({ ...prev, status: 'CONNECTED' }));
+        activity?.();
+        setState(prev => ({ ...prev, status: 'CONNECTED', reconnecting: false }));
         setRecovering(false);
         delay = 1000;
         if (interrupted) {
+          setState(prev => ({ ...prev, lastGap: Date.now() }));
           queryFamilies.forEach(root => families.add(root));
           scheduleRefresh();
           interrupted = false;
         }
       };
-      source.onerror = () => {
+      const lost = () => {
+        if (!active || !disconnect) return;
         disconnect?.();
         interrupted = true;
         setRecovering(true);
@@ -154,6 +165,12 @@ export function RealtimeStreamProvider({ children }: PropsWithChildren) {
         retry = window.setTimeout(connect, delay);
         delay = Math.min(16000, delay * 2);
       };
+      source.onerror = lost;
+      activity = () => {
+        window.clearTimeout(watchdog);
+        watchdog = window.setTimeout(lost, 45000);
+      };
+      activity();
     }
 
     // Strict Mode replays setup and cleanup synchronously before this job runs.

@@ -1,6 +1,6 @@
 package io.sentineliq;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.IncidentDetailDto;
 import io.sentineliq.application.service.AuditService;
 import io.sentineliq.application.service.IncidentLifecycleService;

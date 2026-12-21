@@ -1,7 +1,7 @@
 package io.sentineliq.application.pipeline;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import io.sentineliq.api.dto.EventEnvelopeDto;
 import jakarta.validation.Validator;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -38,7 +38,7 @@ public class RawEventConsumer {
         EventEnvelopeDto event;
         try {
             event = payload == null ? null : mapper.readValue(payload, EventEnvelopeDto.class);
-        } catch (JsonProcessingException malformed) {
+        } catch (JacksonException malformed) {
             outbox.quarantine(deliveryId(record), null, mapper.valueToTree(payload), "Malformed raw event JSON");
             return;
         }

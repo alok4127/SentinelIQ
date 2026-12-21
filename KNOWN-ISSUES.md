@@ -1,5 +1,25 @@
 # Known issues
 
+## Local verification on 21 December 2026
+
+See [the latest verification report](docs/engineering/verification/WORKSPACE.md) and
+[desktop startup and recovery](docs/engineering/verification/RECOVERY.md).
+The Spring suite, local packaged ingestion, graceful pickup of a pending event,
+duplicate suppression, incident investigation and browser reconnection passed on
+isolated fixtures. The earlier packaged HTTP 500 did not recur in these checks.
+
+- Keep the unauthenticated local profile on loopback. Public deployment is unapproved.
+- A forced Windows exit and the full packaged release procedure remain unverified.
+  Graceful shutdown alone does not exercise crash recovery.
+- Real PostgreSQL upgrades and concurrency, Kafka outage recovery and persistence,
+  deployed certificate management, image and dependency reviews remain open.
+- Reconnection refreshes snapshots through REST. Missed stream events have no replay
+  cursor. In-memory detector history starts cold after a restart.
+
+## Historical findings
+
+The entries below refer to their original builds. Use the report above for current results.
+
 ## Verification after workspace recovery
 
 The final frontend build, isolated H2 concurrency checks and synthetic query timing completed on 26 November. The Spring regression for replay of completed legacy broker events still needs an approved Maven run. PostgreSQL concurrency, live broker recovery, authenticated packaged acceptance, and end-to-end dashboard updates remain outstanding. Phase 4.1.5 is BLOCKED, Phase 4.2 and Windows forced-exit recovery are UNVERIFIED, and public deployment is NOT APPROVED. [Measured results and scope](docs/engineering/verification/PHASE-6.md#recovered-workspace-verification)

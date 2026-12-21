@@ -1,9 +1,20 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { RuntimeTrace, TelemetryCharts } from './TelemetryCharts';
+import { countTotal, RuntimeTrace, TelemetryCharts } from './TelemetryCharts';
 import type { AnalyticsOverview } from '../types';
 
 describe('live dashboard charts', () => {
+  it('reports unknown for missing or incomplete samples', () => {
+    expect(countTotal([], 'events')).toBeUndefined();
+    expect(countTotal([{ time: '10:00', events: 1, errors: NaN }], 'errors')).toBeUndefined();
+  });
+  it('preserves measured zero', () => {
+    expect(countTotal([{ time: '10:00', events: 0, errors: 0 }], 'events')).toBe(0);
+  });
+  it('shows measured tail latency when the median is missing', () => {
+    const data = { timeSeriesLatency: [{ time: '10:00', samples: 4, p50: NaN, p95: 23, p99: 25 }] } as AnalyticsOverview;
+    expect(renderToStaticMarkup(<TelemetryCharts range="1h" data={data} />)).toContain('One interval with readings');
+  });
   it('distinguishes missing history from a quiet monitored window', () => {
     const missing = renderToStaticMarkup(<TelemetryCharts range="1h" />);
     expect(missing).toContain('Incident history unavailable');
@@ -24,6 +35,29 @@ describe('live dashboard charts', () => {
     expect(changed).toContain('No latency readings');
     expect(changed).not.toContain('No errors across');
     expect(changed).toContain('1 min intervals');
+  });
+
+  it('focuses sparse activity while keeping silent intervals and a tabular alternative', () => {
+    const data = {
+      timeSeriesVolume: [0, 4, 0, 2, 0].map((events,i) => ({ time: '12:0' + i, events, errors: 0 })),
+      timeSeriesLatency: [{ time: '12:03', samples: 2, p50: 0.001, p95: 99999, p99: 99999 }],
+    } as AnalyticsOverview;
+    const html = renderToStaticMarkup(<TelemetryCharts data={data} range="15m" variant="dashboard" />);
+    expect(html).toContain('3 of 5 shown');
+    expect(html.match(/height:0%/g)).toHaveLength(3);
+    expect(html).toContain('Trend unavailable');
+    expect(html).toContain('Show full window');
+    expect(html).toContain('&lt;0.01 ms');
+    expect(html).toContain('<td>99999</td>');
+    expect(html.match(/scope="row"/g)).toHaveLength(5);
+    expect(html).toContain('12:02');
+  });
+
+  it('reports an empty measured window without implying a zero error rate', () => {
+    const data = { timeSeriesVolume: [{ time: '12:00', events: 0, errors: 0 }] } as AnalyticsOverview;
+    const html = renderToStaticMarkup(<TelemetryCharts data={data} range="24h" />);
+    expect(html).toContain('No events in this window');
+    expect(html).not.toContain('No errors across');
   });
 
   it('only draws a trace for multiple valid measurements and accepts zero', () => {

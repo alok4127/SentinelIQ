@@ -100,6 +100,6 @@ export const useUiStore = create<UiState>((set) => {
 function applyTheme(theme: ThemeMode, systemDark = false): ResolvedTheme {
   const isDark = theme === 'dark' || (theme === 'system' && systemDark);
   document.documentElement.classList.toggle('dark', isDark);
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#201D1B' : '#FFFFFF');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', isDark ? '#101010' : '#f6f6f6');
   return isDark ? 'dark' : 'light';
 }

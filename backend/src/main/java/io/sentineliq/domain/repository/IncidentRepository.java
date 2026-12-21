@@ -27,8 +27,30 @@ public interface IncidentRepository extends JpaRepository<Incident, String>, Jpa
 
     default Page<Incident> findFiltered(IncidentStatus status, Severity severity, String service,
             Instant fromTime, Instant toTime, Pageable pageable) {
+        return findFiltered(status, severity, service, fromTime, toTime, pageable, false, null);
+    }
+
+    default Page<Incident> findFiltered(IncidentStatus status, Severity severity, String service,
+            Instant fromTime, Instant toTime, Pageable pageable, boolean active, String search) {
         Specification<Incident> filters = (incident, query, cb) -> {
             var conditions = new ArrayList<Predicate>();
+            if (active) {
+                conditions.add(cb.notEqual(incident.get("status"), IncidentStatus.RESOLVED));
+                if (query.getResultType() != Long.class) {
+                    var priority = cb.<Integer>selectCase()
+                            .when(cb.equal(incident.get("severity"), Severity.CRITICAL), 0)
+                            .when(cb.equal(incident.get("severity"), Severity.ERROR), 1)
+                            .when(cb.equal(incident.get("severity"), Severity.WARN), 2).otherwise(3);
+                    query.orderBy(cb.asc(priority), cb.asc(incident.get("startedAt")), cb.asc(incident.get("id")));
+                }
+            }
+            if (search != null && !search.isBlank()) {
+                String term = search.trim().toLowerCase(Locale.ROOT);
+                conditions.add(cb.or(cb.gt(cb.locate(cb.lower(incident.get("id")), term), 0),
+                        cb.gt(cb.locate(cb.lower(incident.get("title")), term), 0),
+                        cb.gt(cb.locate(cb.lower(incident.get("summary")), term), 0),
+                        cb.gt(cb.locate(cb.lower(incident.get("affectedServices")), term), 0)));
+            }
             if (status != null) conditions.add(cb.equal(incident.get("status"), status));
             if (severity != null) conditions.add(cb.equal(incident.get("severity"), severity));
             if (service != null) {

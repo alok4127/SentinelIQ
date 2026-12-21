@@ -130,7 +130,20 @@ sentineliq/
 
 ## 4. Quick Start (Local Development)
 
-On Windows, double-click **Start-SentinelIQ.cmd** to run a verified local build. The launcher uses Python 3 to inspect the archive before starting Java. Open **http://127.0.0.1:8080/dashboard** and keep the launcher open while using the app. To see the full workflow, choose **Open simulator**, run **Checkout outage**, and open the resulting incident to inspect its evidence. The launcher uses the project root as its working directory and stores the default database at `data/sentineliq.mv.db`. Starting Maven from `backend` resolves that relative path under `backend` instead.
+For a disposable Windows demo, double-click **Open-SentinelIQ-Demo.cmd**.
+Leave the window open. The browser launches after write readiness succeeds.
+The port is assigned at startup. Closing the demo discards its in-memory data.
+
+To retain new records, use **Start-SentinelIQ.cmd**. A missing package triggers
+a first build in a temporary directory. That build needs Python 3.11+, Java 17
+JDK, Maven, Node 22 or 24 and npm with cached packages or network access.
+Run `Start-SentinelIQ.cmd --check` to check the package without opening a database.
+An existing package is checked for integrity. Rebuild after changing source.
+
+[Recovery report and operating instructions](docs/engineering/verification/RECOVERY.md)
+
+
+On Windows, double-click **Start-SentinelIQ.cmd** to run the packaged local build. The launcher uses Python 3 to inspect the archive before starting Java. Open **http://127.0.0.1:8080/dashboard** and keep the launcher open while using the app. To see the full workflow, choose **Open simulator**, run **Checkout outage**, and open the resulting incident to inspect its evidence. The launcher uses the project root as its working directory and stores the default database at `data/sentineliq.mv.db`. Starting Maven from `backend` resolves that relative path under `backend` instead.
 
 To rebuild the combined application, run `npm ci` and `npm run build` in `frontend`, then `mvn package` in `backend`. The resulting JAR includes the dashboard and API. For frontend development, run the two servers described below.
 
