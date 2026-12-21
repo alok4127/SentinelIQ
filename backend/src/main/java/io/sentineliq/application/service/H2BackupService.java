@@ -36,8 +36,9 @@ public class H2BackupService {
         String name = "sentineliq-" + System.currentTimeMillis() + "-" + UUID.randomUUID();
         Path archive = folder.resolve(name + ".zip");
         Path partial = folder.resolve(name + ".partial");
-        try (var statement = conn.createStatement()) {
-            statement.execute("BACKUP TO '" + partial.toString().replace("'", "''") + "'");
+        try (var statement = conn.prepareStatement("BACKUP TO ?")) {
+            statement.setString(1, partial.toString());
+            statement.execute();
             try (var zip = new java.util.zip.ZipFile(partial.toFile())) {
                 if (zip.stream().noneMatch(e -> e.getName().endsWith(".mv.db") && e.getSize() > 0))
                     throw new java.io.IOException("Incomplete backup");

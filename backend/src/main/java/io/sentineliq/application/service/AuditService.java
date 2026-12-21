@@ -21,7 +21,8 @@ public class AuditService {
 
     @Transactional
     public AuditLog record(String actor, String action, String entity, String entityId, String details) {
-        log.info("AUDIT: actor={}, action={}, entity={}, entityId={}", actor, action, entity, entityId);
+        // Keep actor and entity details in the access-controlled audit record.
+        log.info("AUDIT: action={}", action.replaceAll("[\\r\\n]", "_"));
         AuditLog auditLog = new AuditLog(actor, action, entity, entityId, details);
         return auditLogRepository.save(auditLog);
     }

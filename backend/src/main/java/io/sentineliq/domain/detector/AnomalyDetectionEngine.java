@@ -64,17 +64,19 @@ public class AnomalyDetectionEngine {
     public void evaluateEvent(EventEntity event, Map<String, Object> attributes) {
         String service = event.getService();
         ReentrantLock lock = serviceLocks.computeIfAbsent(service, ignored -> new ReentrantLock());
+        boolean releaseHere = true;
         lock.lock();
-        boolean transactional = TransactionSynchronizationManager.isSynchronizationActive();
         try {
-            if (transactional) {
+            if (TransactionSynchronizationManager.isSynchronizationActive()) {
                 TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                     @Override public void afterCompletion(int status) { lock.unlock(); }
                 });
+                // Transfer responsibility only after successful registration.
+                releaseHere = false;
             }
             observe(event, attributes, service);
         } finally {
-            if (!transactional) lock.unlock();
+            if (releaseHere) lock.unlock();
         }
     }
 

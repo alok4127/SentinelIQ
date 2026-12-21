@@ -56,6 +56,7 @@ class SimulatorTransportTest(unittest.TestCase):
         server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         cls.addClassCleanup(server.server_close)
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.minimum_version = ssl.TLSVersion.TLSv1_2
         context.load_cert_chain(cls.keys / "server.crt", cls.keys / "server.key")
         context.load_verify_locations(cafile=cls.keys / "ca.crt")
         context.verify_mode = ssl.CERT_REQUIRED
