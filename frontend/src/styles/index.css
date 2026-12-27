@@ -12,52 +12,52 @@
 
 
 /* ============================================================
-   SentinelIQ Design System — Signal Red & Merlot (S13B)
+   SentinelIQ Design System — Warm Red & Parchment
    ============================================================ */
 
 @layer base {
-  /* ── Light · Signal Red & Smoke ── */
+  /* ── Light · Warm Red & Parchment ── */
   :root {
-    --color-canvas: #F6F6F6;
-    --color-surface: #FFFFFF;
-    --color-text-primary: #1E1C1C;
-    --color-accent-primary: #A02124;
-    --color-sidebar: #1E1C1C;
-    --color-raised: #F6EBEB;
-    --color-border: #DBDBDB;
-    --color-border-hover: #8C8B8B;
-    --color-text-secondary: #424040;
-    --color-text-muted: #585656;
-    --color-accent-primary-hover: #82181B;
-    --color-accent-secondary: #A02124;
+    --color-canvas: #F5F1E7;
+    --color-surface: #FCF9F1;
+    --color-text-primary: #2E2221;
+    --color-accent-primary: #AF2629;
+    --color-sidebar: #EEE8DB;
+    --color-raised: #F4E4DB;
+    --color-border: #DCD3C5;
+    --color-border-hover: #98887D;
+    --color-text-secondary: #514340;
+    --color-text-muted: #695653;
+    --color-accent-primary-hover: #921E22;
+    --color-accent-secondary: #AF2629;
     --color-success: #24674E;
     --color-warning: #994A0F;
-    --color-critical: #A72E30;
-    --color-info: #A02124;
-    --on-accent: #FFFFFF;
-    --chart-teal: #A42A28;
-    --chart-blue: #1E1C1C;
+    --color-critical: #AC1B26;
+    --color-info: #A52628;
+    --on-accent: #FFFAF0;
+    --chart-teal: #AF2629;
+    --chart-blue: #603E44;
     --chart-coral: #AB4839;
     --chart-violet: #A42A28;
     --chart-amber: #92691C;
     --chart-mint: #427A5C;
     --investigating: #83501B;
-    --color-canvas-rgb: 246,246,246;
-    --color-surface-rgb: 255,255,255;
-    --color-text-primary-rgb: 30,28,28;
-    --color-accent-primary-rgb: 160,33,36;
-    --color-sidebar-rgb: 30,28,28;
-    --color-raised-rgb: 246,235,235;
-    --color-border-rgb: 219,219,219;
-    --color-border-hover-rgb: 140,139,139;
-    --color-text-secondary-rgb: 66,64,64;
-    --color-text-muted-rgb: 88,86,86;
-    --color-accent-primary-hover-rgb: 160,33,36;
-    --color-accent-secondary-rgb: 160,33,36;
+    --color-canvas-rgb: 245,241,231;
+    --color-surface-rgb: 252,249,241;
+    --color-text-primary-rgb: 46,34,33;
+    --color-accent-primary-rgb: 175,38,41;
+    --color-sidebar-rgb: 238,232,219;
+    --color-raised-rgb: 244,228,219;
+    --color-border-rgb: 220,211,197;
+    --color-border-hover-rgb: 152,136,125;
+    --color-text-secondary-rgb: 81,67,64;
+    --color-text-muted-rgb: 105,86,83;
+    --color-accent-primary-hover-rgb: 146,30,34;
+    --color-accent-secondary-rgb: 175,38,41;
     --color-success-rgb: 36,103,78;
     --color-warning-rgb: 153,74,15;
-    --color-critical-rgb: 167,46,48;
-    --color-info-rgb: 160,33,36;
+    --color-critical-rgb: 172,27,38;
+    --color-info-rgb: 165,38,40;
     --chart-ink: var(--color-accent-primary);
     --chart-baseline: var(--color-text-muted);
 
@@ -66,48 +66,48 @@
     --shadow-dropdown: 0 5px 18px rgb(18 15 15 / .16);
   }
 
-  /* ── Dark · Signal Red & Merlot ── */
+  /* ── Dark · Rose & Merlot ── */
   .dark {
-    --color-canvas: #101010;
-    --color-surface: #1E1D1D;
+    --color-canvas: #191516;
+    --color-surface: #261F20;
     --color-text-primary: #FFFFFF;
-    --color-accent-primary: #F4E9E6;
-    --color-sidebar: #381316;
-    --color-raised: #3C3A39;
-    --color-border: #41403F;
+    --color-accent-primary: #FF9A98;
+    --color-sidebar: #231A1B;
+    --color-raised: #412829;
+    --color-border: #514043;
     --color-border-hover: #8D8B8A;
     --color-text-secondary: #D4D2D1;
     --color-text-muted: #BFBDBC;
-    --color-accent-primary-hover: #FFFAF8;
-    --color-accent-secondary: #F4E9E6;
+    --color-accent-primary-hover: #FFBCB8;
+    --color-accent-secondary: #FF9A98;
     --color-success: #92C7A8;
     --color-warning: #E6A672;
     --color-critical: #EFA199;
-    --color-info: #F4E9E6;
+    --color-info: #FFADAA;
     --on-accent: #101010;
-    --chart-teal: #C9C3BF;
+    --chart-teal: #E98080;
     --chart-blue: #FFFFFF;
     --chart-coral: #EC9B8F;
     --chart-violet: #C9C3BF;
     --chart-amber: #D6B475;
     --chart-mint: #8FBCA1;
     --investigating: #DFB27D;
-    --color-canvas-rgb: 16,16,16;
-    --color-surface-rgb: 30,29,29;
+    --color-canvas-rgb: 25,21,22;
+    --color-surface-rgb: 38,31,32;
     --color-text-primary-rgb: 255,255,255;
-    --color-accent-primary-rgb: 244,233,230;
-    --color-sidebar-rgb: 56,19,22;
-    --color-raised-rgb: 60,58,57;
-    --color-border-rgb: 65,64,63;
+    --color-accent-primary-rgb: 255,154,152;
+    --color-sidebar-rgb: 35,26,27;
+    --color-raised-rgb: 65,40,41;
+    --color-border-rgb: 81,64,67;
     --color-border-hover-rgb: 141,139,138;
     --color-text-secondary-rgb: 212,210,209;
     --color-text-muted-rgb: 191,189,188;
-    --color-accent-primary-hover-rgb: 244,233,230;
-    --color-accent-secondary-rgb: 244,233,230;
+    --color-accent-primary-hover-rgb: 255,188,184;
+    --color-accent-secondary-rgb: 255,154,152;
     --color-success-rgb: 146,199,168;
     --color-warning-rgb: 230,166,114;
     --color-critical-rgb: 239,161,153;
-    --color-info-rgb: 244,233,230;
+    --color-info-rgb: 255,173,170;
     --chart-ink: #ED827D;
     --chart-baseline: #A49D9B;
 
@@ -615,43 +615,16 @@ a.console-row:hover { background: var(--color-raised); }
   .operations .overview-metric:nth-child(n+3) { border-top: 1px solid var(--color-border); }
 }
 
-/* Navigation is dark in both themes. Scope inverse text to this surface. */
+/* Navigation inherits the same paper and ink as the workspace. */
 .console-sidebar {
-  --color-text-primary-rgb: 255,255,255;
-  --color-text-primary: #FFFFFF;
-  --color-text-secondary-rgb: 234,232,231;
-  --color-text-secondary: #EAE8E7;
-  --color-text-muted-rgb: 191,189,188;
-  --color-text-muted: #BFBDBC;
-  --color-border-rgb: 65,64,63;
-  --color-border: #41403F;
-  --color-raised-rgb: 60,58,57;
-  --color-raised: #3C3A39;
-  --color-accent-primary-rgb: 241,160,156;
-  --color-accent-primary: #F1A09C;
-  --on-accent: #101010;
-  --color-critical-rgb: 255,180,181;
-  --sidebar-active: #A02124;
-  --sidebar-selected-text: #FFFFFF;
-  --sidebar-hover: #3C3A39;
+  --sidebar-active: var(--color-accent-primary);
+  --sidebar-selected-text: var(--on-accent);
+  --sidebar-hover: #E6DACC;
 }
 .dark .console-sidebar {
-  --color-text-primary-rgb: 249,248,243;
-  --color-text-primary: #F9F8F3;
-  --color-text-secondary-rgb: 234,230,225;
-  --color-text-secondary: #EAE6E1;
-  --color-text-muted-rgb: 207,198,194;
-  --color-text-muted: #CFC6C2;
-  --color-border-rgb: 89,58,60;
-  --color-border: #593A3C;
-  --color-raised-rgb: 87,43,45;
-  --color-raised: #572B2D;
-  --color-accent-primary-rgb: 241,160,156;
-  --color-accent-primary: #F1A09C;
-  --color-critical-rgb: 255, 180, 181;
-  --sidebar-active: #F7F5F3;
-  --sidebar-selected-text: #381316;
-  --sidebar-hover: #502125;
+  --sidebar-active: #AC282B;
+  --sidebar-selected-text: #FFF5EB;
+  --sidebar-hover: #49282A;
 }
 .console-sidebar, .console-sidebar > .bg-sidebar {
   background: var(--color-sidebar);

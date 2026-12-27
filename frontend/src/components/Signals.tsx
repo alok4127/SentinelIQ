@@ -22,13 +22,20 @@ export function elapsed(start: string) {
   if (mins < 1440) return Math.floor(mins / 60) + 'h ' + mins % 60 + 'm';
   return Math.floor(mins / 1440) + 'd ' + Math.floor(mins / 60) % 24 + 'h';
 }
-export function Signal({ value }: { value: string }) {
+const levels = ['INFO', 'WARN', 'ERROR', 'CRITICAL'];
+
+export function Signal({ value, meter = false }: { value: string; meter?: boolean }) {
+  const rank = meter ? levels.indexOf(value) : -1;
   const [Icon, tone] = ['HEALTHY','UP','RESOLVED'].includes(value) ? [CircleCheck, 'success'] :
     ['CRITICAL','ERROR','UNHEALTHY','DOWN'].includes(value) ? [OctagonAlert, 'critical'] :
     ['WARN','DEGRADED','OPEN'].includes(value) ? [AlertTriangle, 'warning'] :
     value === 'INVESTIGATING' ? [Search, 'investigating'] :
     value === 'ACKNOWLEDGED' ? [Clock3, 'info'] : [Info, 'info'];
-  return <span className={'signal signal-' + tone} key={value}><Icon size={14} aria-hidden="true" />
+  return <span className={'signal signal-' + tone} key={value}>{rank < 0 ? <Icon size={14} aria-hidden="true" /> :
+    <svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor" aria-hidden="true">
+      {levels.map((key, i) => <rect key={key} x={i * 4} y={9 - 3 * i} width="3" height={5 + 3 * i}
+        rx=".6" opacity={i <= rank ? 1 : .18} />)}
+    </svg>}
     {value === 'WARN' ? 'Warning' : value[0] + value.slice(1).toLowerCase().replace(/_/g, ' ')}</span>;
 }
 export function ServiceLinks({ service }: { service: string }) {

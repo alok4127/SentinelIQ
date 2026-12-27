@@ -122,7 +122,7 @@ export const IncidentsPage: React.FC = () => {
     {(ackMutation.isError || resolveMutation.isError) && <p role="alert">Update failed. Refresh the incident and retry.</p>}
     {isLoading ? <p role="status">Loading incidents…</p> : !sorted.length ? <p>No incidents match these filters.</p> :
       <div className="triage">{sorted.map(inc => <article key={inc.id} className="queue-row">
-        <div className="priority-label"><Signal value={inc.severity}/><Signal value={inc.status}/></div>
+        <div className="priority-label"><Signal meter value={inc.severity}/><Signal value={inc.status}/></div>
         <div>
           <Link className="priority-title" state={{ queue: location.search }} to={'/incidents/' + encodeURIComponent(inc.id)}>{incidentName(inc.title)}</Link>
           <div className="affected">{inc.affectedServices.map(name => <Link key={name} to={'/services/' + encodeURIComponent(name)}>{name}</Link>)}</div>

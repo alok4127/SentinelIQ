@@ -40,6 +40,7 @@ export const api = {
   getAccess: async () => {
     const info = await fetchJson<{ mode: 'certificate' | 'development'; subject: string | null; permissions: Capability[] }>('/access');
     if (!info || !['certificate', 'development'].includes(info.mode) || !Array.isArray(info.permissions) ||
+        !info.permissions.includes('READ') ||
         !info.permissions.every(permission => capabilities.includes(permission))) {
       throw new Error('Invalid access policy response');
     }

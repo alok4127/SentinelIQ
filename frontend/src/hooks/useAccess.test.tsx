@@ -49,3 +49,17 @@ it('removes console contents after the server revokes read access', async () => 
   expect(el.querySelector('main')).toBeNull();
   expect(el.textContent).toContain('Dashboard access was denied');
 });
+it('drops elevated controls on downgrade and rejects a grant without READ', async () => {
+  let permissions = ['READ', 'OPERATE', 'INVESTIGATE'];
+  const { el, client } = await mount(() => Response.json({ mode: 'certificate', subject: 'oncall', permissions }));
+  expect(el.textContent).toContain('Operations');
+  expect(el.querySelector('main button')).not.toBeNull();
+  for (const next of [['READ'], ['OPERATE', 'INVESTIGATE']]) {
+    permissions = next;
+    await act(async () => { await client.invalidateQueries({ queryKey: ['access'] }); });
+    await settle();
+    expect(el.textContent).not.toContain('Operations');
+    expect(el.querySelector('main button')).toBeNull();
+  }
+  expect(el.textContent).toContain('Could not load your access permissions');
+});

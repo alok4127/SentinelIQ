@@ -32,7 +32,7 @@ export function Triage({ incidents, total, services, health, stale, canOperate }
       <Link className="console-link" to="/incidents?status=ACTIVE">{total} active {total === 1 ? 'incident' : 'incidents'} <ArrowRight size={14}/></Link>
     </div>
     {incidents.map((inc, index) => <article key={inc.id} className={'priority-row level-' + inc.severity}>
-      <div className="priority-label"><Signal value={inc.severity}/><Signal value={inc.status}/></div>
+      <div className="priority-label"><Signal meter value={inc.severity}/><Signal value={inc.status}/></div>
       <div>
         <Link className="priority-title" to={'/incidents/' + encodeURIComponent(inc.id)}>{incidentName(inc.title)}</Link>
         <div className="affected">{inc.affectedServices.map(name => <Link key={name} to={'/services/' + encodeURIComponent(name)}>{name}</Link>)}</div>

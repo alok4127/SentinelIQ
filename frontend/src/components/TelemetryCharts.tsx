@@ -1,4 +1,4 @@
-import { memo, useState, type ReactNode } from 'react';
+import { memo, useEffect, useState, type ReactNode } from 'react';
 import { ReferenceLine, Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { AnalyticsOverview, EventEnvelope } from '../types';
 
@@ -149,7 +149,24 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
   const p95 = at ? readings.get(at)?.p95 : null;
   const top = allVolume.reduce((max, row) =>
     Number.isSafeInteger(row.events) && row.events > max ? row.events : max, 1);
+  const [replaying, setReplaying] = useState(false);
+  const peak = populated.reduce<typeof populated[number] | undefined>((best,row) =>
+    row.p95 != null && (best?.p95 == null || row.p95 > best.p95) ? row : best, undefined);
+  const nextTime = cursor ? times[times.indexOf(cursor)+1] : undefined;
+  useEffect(() => {
+    if (!replaying) return;
+    const allowed = matchMedia('(min-width:1024px) and (prefers-reduced-motion:no-preference)');
+    const stop = () => setReplaying(false);
+    if (!nextTime || !allowed.matches || document.documentElement.classList.contains('reduced-motion')) {
+      stop();
+      return;
+    }
+    allowed.addEventListener('change',stop);
+    const timer = window.setTimeout(() => select(nextTime), 640);
+    return () => { window.clearTimeout(timer); allowed.removeEventListener('change',stop); };
+  }, [nextTime, replaying]);
   function inspect(i:number) {
+    setReplaying(false);
     if (!snapshot) setSnapshot(latest);
     setFull(true);
     select(times[i]);
@@ -161,7 +178,7 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
       <span>{eventCount?.toLocaleString()??'—'} events</span>
       <span>P95 {p95==null?'—':tooltipValue(p95)+' ms'}</span>
       {!marker&&<span className="inspect-hint">Drag or use arrow keys to inspect</span>}
-      {marker&&<button onClick={()=>{select(undefined);setSnapshot(undefined);setFull(false)}}>Back to live</button>}
+      {marker&&<button onClick={()=>{setReplaying(false);select(undefined);setSnapshot(undefined);setFull(false)}}>Back to live</button>}
     </div>
     <label title="Drag to freeze and inspect an interval">
       <span className="signal-bars" aria-hidden="true">
@@ -179,8 +196,22 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
   </div>;
   const controls = <div className="chart-tools">
     <span>{interval} intervals · {visible.length} of {times.length} shown · local time</span>
-    {zoomable && <button onClick={() => {setFull(!full); select(undefined)}}>{full ? 'Focus on activity' : 'Show full window'}</button>}
-    <button aria-pressed={!!snapshot} onClick={() => {select(undefined);setSnapshot(snapshot ? undefined : latest)}}>{snapshot ? 'Resume charts' : 'Pause charts'}</button>
+        {typeof document !== 'undefined' && document.fullscreenEnabled && <button type="button" className="focus-object" onClick={event=>{
+          const panel = event.currentTarget.closest<HTMLElement>('.chart-section')
+          if (!panel) return
+          const action = document.fullscreenElement === panel ? document.exitFullscreen() : panel.requestFullscreen()
+          action.catch(()=>panel.scrollIntoView({block:'center',behavior:'instant'}))
+        }}><span>Focus charts</span><span>Exit focus</span></button>}
+    {peak && <button type="button" className="interval-action"
+      onClick={() => inspect(times.indexOf(stamp(peak)))}>Peak P95</button>}
+    {busy.length > 1 && <button type="button" className="interval-action interval-play"
+      onClick={() => {
+        if (replaying) {setReplaying(false);return;}
+        inspect(nextTime && cursor ? times.indexOf(cursor) : times.indexOf(busy[0]));
+        setReplaying(true);
+      }}>{replaying ? 'Stop replay' : cursor && nextTime ? 'Play from here' : 'Replay window'}</button>}
+    {zoomable && <button onClick={() => {setReplaying(false);setFull(!full); select(undefined)}}>{full ? 'Focus on activity' : 'Show full window'}</button>}
+    <button aria-pressed={!!snapshot} onClick={() => {setReplaying(false);select(undefined);setSnapshot(snapshot ? undefined : latest)}}>{snapshot ? 'Resume charts' : 'Pause charts'}</button>
   </div>;
   const table = <details className="interval-table">
     <summary>Interval data and sample counts</summary>
@@ -189,7 +220,12 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
       <thead><tr>{['Local time','Events','Errors','Samples','P50 (ms)','P95 (ms)','P99 (ms)'].map(h => <th scope="col" key={h}>{h}</th>)}</tr></thead>
       <tbody>{times.map(t => {
         const v = volumes.get(t), r = readings.get(t);
-        return <tr key={t}><th scope="row" title={t}>{bucketTime(t,true)}</th>
+        return <tr key={t} data-active={marker===t}><th scope="row" title={t}>
+          <span className="interval-plain">{bucketTime(t,true)}</span>
+          <button type="button" className="interval-choice" aria-pressed={marker===t}
+            onClick={e=>{inspect(times.indexOf(t));const slider=e.currentTarget.closest('.chart-section')?.querySelector<HTMLInputElement>('.signal-strip input');slider?.focus();slider?.scrollIntoView({block:'center',behavior:'instant'})}}>
+            {bucketTime(t,true)}
+          </button></th>
           {[v?.events,v?.errors,r?.samples,r?.p50,r?.p95,r?.p99].map((n,i) =>
             <td key={i}>{n != null && Number.isFinite(n) && n >= 0 ? n : '—'}</td>)}</tr>;
       })}</tbody>
