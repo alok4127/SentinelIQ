@@ -20,7 +20,7 @@ try {
       await expect(page.getByText('Stream connected',{exact:true}).first()).toBeVisible({timeout:15000});
       await expect(page.locator('.recharts-bar-rectangle').first()).toBeAttached();
       await expect(page.locator('#root .bg-canvas').first()).toHaveCSS('background-color',
-        theme==='light' ? 'rgb(246, 246, 246)' : 'rgb(16, 16, 16)');
+        theme==='light' ? 'rgb(245, 241, 231)' : 'rgb(25, 21, 22)');
       expect(await page.locator('main').evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
       const panels = await page.locator('.telemetry-panel').evaluateAll(nodes =>
         nodes.map(node => {const r=node.getBoundingClientRect(); return [r.left,r.right,r.top,r.height]}));
@@ -35,7 +35,7 @@ try {
       await page.screenshot({path:'test-results/live/'+theme+'-'+width+'.png',animations:'disabled'});
       if(width<768) await page.getByLabel('Open navigation menu').click();
       const nav=page.getByRole('navigation');
-      await expect(nav.locator('..')).toHaveCSS('background-color',theme==='light' ? 'rgb(30, 28, 28)' : 'rgb(56, 19, 22)');
+      await expect(nav.locator('..')).toHaveCSS('background-color',theme==='light' ? 'rgb(238, 232, 219)' : 'rgb(35, 26, 27)');
       const current=nav.getByRole('link',{name:'Overview'});
       await expect(current).toHaveAttribute('aria-current','page');
       if(width<768) {
