@@ -38,6 +38,9 @@ export const Header: React.FC = () => {
   // Determine current page title & breadcrumbs
   const pathname = location.pathname;
   const parent = '/' + pathname.split('/')[1];
+  React.useEffect(() => {
+    document.title = (routeTitles[parent] || 'Console') + ' | SentinelIQ'
+  }, [parent])
   const breadcrumbParent = parent !== pathname ? { label: routeTitles[parent], path: parent } : null;
   const breadcrumbChild = pathname.slice(parent.length + 1);
 
@@ -78,7 +81,7 @@ export const Header: React.FC = () => {
             <span className="md:hidden text-sm font-bold truncate text-text-primary">SentinelIQ</span>
           ) : (
             <div className="flex items-baseline gap-2">
-              <h2 className="text-sm md:text-base font-bold text-text-primary truncate">{routeTitles[parent]}</h2>
+              <span className="text-sm md:text-base font-bold text-text-primary truncate">{routeTitles[parent]}</span>
             </div>
           )}
         </div>

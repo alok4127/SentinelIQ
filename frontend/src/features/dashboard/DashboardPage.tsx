@@ -2,7 +2,7 @@ import { Triage } from './Triage';
 import { measurement, metricName, Signal } from '../../components/Signals';
 import { useState, type ReactNode } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
-import { Activity, ArrowRight, ArrowUpRight, Database, Gauge, RefreshCw } from 'lucide-react';
+import { Activity, Database, Gauge, RefreshCw } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { QueryError } from '../../components/QueryError';
 import { countTotal, RuntimeTrace, TelemetryCharts } from '../../components/TelemetryCharts';
@@ -52,7 +52,7 @@ function Panel({ title, href, action, children }: {
   return <section className="console-panel">
     <div className="console-panel-heading">
       <h2>{title}</h2>
-      {href && <Link className="console-link" to={href}>{action}<ArrowRight size={14} aria-hidden="true" /></Link>}
+      {href && <Link className="console-link" to={href}>{action}</Link>}
     </div>
     {children}
   </section>;
@@ -122,7 +122,7 @@ export function DashboardPage() {
       <div>
         <h1>Operations overview</h1>
         <p className="operations-update">
-          {overview.dataUpdatedAt ? <>{overview.isError || Date.now() - overview.dataUpdatedAt > 30000 ? 'Stale analytics · last update' : 'Analytics updated'} <time dateTime={new Date(overview.dataUpdatedAt).toISOString()}>{timeLabel(overview.dataUpdatedAt)}</time></> : 'Waiting for analytics'}
+          {overview.dataUpdatedAt ? <>{overview.isError || Date.now() - overview.dataUpdatedAt > 30000 ? 'Stale analytics, last updated' : 'Analytics updated'} <time dateTime={new Date(overview.dataUpdatedAt).toISOString()}>{timeLabel(overview.dataUpdatedAt)}</time></> : 'Waiting for analytics'}
         </p>
       </div>
       <div className="operations-actions">
@@ -136,7 +136,7 @@ export function DashboardPage() {
         </div>
         <button type="button" className="console-icon-button" disabled={refreshing} onClick={refresh}
           aria-label="Refresh dashboard" title="Refresh dashboard"><RefreshCw size={16} aria-hidden="true" /></button>
-        {canOperate && <Link to="/simulator" className="console-action">Simulator <ArrowUpRight size={15} aria-hidden="true" /></Link>}
+        {canOperate && <Link to="/simulator" className="console-action">Simulator</Link>}
       </div>
     </div>
 
@@ -153,14 +153,23 @@ export function DashboardPage() {
     <Feed query={overview} resource="analytics">
       <dl className="overview-metrics">
         <Metric label="Throughput" value={reading(analytics?.liveEventRateRps, 'events/s')}
-          detail={'Last minute · ' + (events?.toLocaleString() ?? '—') + ' in ' + timeRange} />
+          detail={'Last minute, ' + (events?.toLocaleString() ?? '—') + ' in ' + timeRange} />
         {(['p95LatencyMs', 'p99LatencyMs'] as const).map((key, i) =>
           <Metric key={key} label={i ? 'P99 latency' : 'P95 latency'} value={analytics?.latencySamples ? formatLatency(analytics[key]) : '—'}
-            detail={i ? 'Slowest 1% boundary' : analytics?.latencySamples ? analytics.latencySamples.toLocaleString() + ' latency samples' : 'No latency samples'} />)}
+            detail={analytics?.latencySamples ? (i ? 'Slowest 1% boundary' : analytics.latencySamples.toLocaleString() + ' latency samples') : 'No latency samples'} />)}
         <Metric label="Error rate" value={events && analytics && errors !== undefined && Number.isFinite(analytics.errorRatePercent) ? number.format(analytics.errorRatePercent) + '%' : '—'}
           detail={events === undefined || errors === undefined ? 'Totals unavailable' : events ? errors.toLocaleString() + ' error or critical events' : 'No events in window'}
           warning={Boolean(errors)} />
       </dl>
+      {events === 0 && !overview.isError && <div className="window-help">
+        <span>No events recorded in the last {timeRange}.</span>
+        {timeRange !== '24h' ? <button type="button" className="console-link" onClick={() => setParams(current => {
+          const next = new URLSearchParams(current)
+          next.set('window','24h')
+          return next
+        }, {preventScrollReset:true})}>Check the last 24 hours</button> :
+        <Link className="console-link" to="/services">Check monitored services</Link>}
+      </div>}
       <TelemetryCharts key={timeRange} data={analytics} range={timeRange} variant="dashboard" />
     </Feed>
 
@@ -168,7 +177,7 @@ export function DashboardPage() {
       <Panel title="Recent anomalies" href="/anomalies" action="All anomalies">
         <Feed query={anomalyFeed} resource="recent anomalies">
           {anomalies.length ? <ul className="console-rows">{anomalies.map(anomaly => <li key={anomaly.id}><Link className="console-row" to={'/anomalies?id=' + encodeURIComponent(anomaly.id)}>
-            <div><strong>{anomaly.service}</strong><small>{metricName(anomaly.metric)} · baseline {measurement(anomaly.metric, anomaly.baseline)} · {timeLabel(anomaly.windowEnd)}</small></div>
+            <div><strong>{anomaly.service}</strong><small>{metricName(anomaly.metric)}, baseline {measurement(anomaly.metric, anomaly.baseline)}, {timeLabel(anomaly.windowEnd)}</small></div>
             <span className="row-status text-warning">{measurement(anomaly.metric, anomaly.observed)}</span></Link>
           </li>)}</ul> : <p className="console-empty">No recent anomalies.</p>}
         </Feed>

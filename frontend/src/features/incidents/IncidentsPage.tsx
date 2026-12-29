@@ -7,7 +7,7 @@ import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
 import { Link } from 'react-router-dom';
-import { ArrowRight, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 
 export const IncidentsPage: React.FC = () => {
   const canInvestigate = usePermission('INVESTIGATE');
@@ -120,13 +120,18 @@ export const IncidentsPage: React.FC = () => {
     </fieldset>
     {isError && <p className="text-warning" role="status">Refresh failed. Showing the last available data.</p>}
     {(ackMutation.isError || resolveMutation.isError) && <p role="alert">Update failed. Refresh the incident and retry.</p>}
-    {isLoading ? <p role="status">Loading incidents…</p> : !sorted.length ? <p>No incidents match these filters.</p> :
+    {isLoading ? <p role="status">Loading incidents…</p> : !sorted.length ? <div className="py-5 border-t border-border">
+      {paused ? <p>Resume updates to load the incident queue.</p> :
+        (statusFilter || active || serviceFilter || severityFilter || searchQuery || page > 0) ?
+          <p>No incidents match these filters. <Link className="console-link underline" to="/incidents">Clear filters</Link></p> :
+          <p>No incidents recorded. <Link className="console-link underline" to="/services">Review service health</Link></p>}
+    </div> :
       <div className="triage">{sorted.map(inc => <article key={inc.id} className="queue-row">
         <div className="priority-label"><Signal meter value={inc.severity}/><Signal value={inc.status}/></div>
         <div>
           <Link className="priority-title" state={{ queue: location.search }} to={'/incidents/' + encodeURIComponent(inc.id)}>{incidentName(inc.title)}</Link>
           <div className="affected">{inc.affectedServices.map(name => <Link key={name} to={'/services/' + encodeURIComponent(name)}>{name}</Link>)}</div>
-          <details><summary>{inc.id} · {inc.evidenceCount ?? '—'} {inc.evidenceCount === 1 ? 'signal' : 'signals'}</summary>{inc.title}<p>{inc.summary}</p></details>
+          <details><summary>{inc.id}, {inc.evidenceCount ?? '—'} {inc.evidenceCount === 1 ? 'signal' : 'signals'}</summary>{inc.title}<p>{inc.summary}</p></details>
         </div>
         <div className="priority-time">
           <strong>{inc.status === 'RESOLVED' ? 'Started' : elapsed(inc.startedAt) + ' unresolved'}</strong>
@@ -135,7 +140,7 @@ export const IncidentsPage: React.FC = () => {
         <div className="inspection-tools">
           {canInvestigate && inc.status === 'OPEN' && <button disabled={paused || ackMutation.isPending || resolveMutation.isPending} onClick={() => ackMutation.mutate(inc.id)}>Acknowledge</button>}
           {canResolve && inc.status !== 'RESOLVED' && <button disabled={paused || ackMutation.isPending || resolveMutation.isPending} onClick={() => resolveMutation.mutate(inc.id)}>Resolve</button>}
-          <Link className="console-link" state={{ queue: location.search }} to={'/incidents/' + encodeURIComponent(inc.id)}>Inspect <ArrowRight size={14}/></Link>
+          <Link className="console-link" state={{ queue: location.search }} to={'/incidents/' + encodeURIComponent(inc.id)}>Inspect</Link>
         </div>
       </article>)}</div>}
     {(page > 0 || totalPages > 1) && <div className="inspection-tools">

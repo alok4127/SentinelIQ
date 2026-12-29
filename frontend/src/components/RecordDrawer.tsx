@@ -35,14 +35,14 @@ export function RecordDrawer({ id, kind, close }: { id: string; kind: 'event' | 
       <code>{id}</code>
       {isError ? <QueryError resource={kind} retry={() => void refetch()} /> : !data ? <p role="status">Loading record…</p> : <>
         {'metric' in data ? <>
-          <h3>{metricName(data.metric)} · {measurement(data.metric,data.observed)}</h3>
-          <p>Baseline {measurement(data.metric,data.baseline)} · Z-score {data.score}σ</p>
+          <h3>{metricName(data.metric)}, {measurement(data.metric,data.observed)}</h3>
+          <p>Baseline {measurement(data.metric,data.baseline)}, Z-score {data.score}σ</p>
           <p>Detector window<br/>{new Date(data.windowStart).toLocaleString()} – {new Date(data.windowEnd).toLocaleString()}</p>
           <p>{data.detectorVersion}</p><pre>{data.thresholdConfig}</pre>
         </> : <>
           <h3><Signal value={data.severity}/> {data.eventType}</h3>
           <p>{data.message}</p>
-          <p>Occurred {new Date(data.occurredAt).toLocaleString()} · {data.environment}</p>
+          <p>Occurred {new Date(data.occurredAt).toLocaleString()}, {data.environment}</p>
           {data.traceId && <code>Trace {data.traceId}</code>}
         </>}
         <ServiceLinks service={data.service}/>

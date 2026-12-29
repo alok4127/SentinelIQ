@@ -84,7 +84,7 @@ const IncidentView = ({ id }: { id: string }) => {
   if (isError && !incident) return <QueryError resource="the incident" retry={() => void refetch()} />;
   if (isLoading) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 text-text-muted font-mono text-xs gap-3">
+      <div className="flex flex-col items-center justify-center h-64 text-text-muted text-xs gap-3">
         <div className="w-6 h-6 border-2 border-accent-primary border-t-transparent rounded-full animate-spin" />
         <span>Loading incident investigation dossier...</span>
       </div>
@@ -93,7 +93,7 @@ const IncidentView = ({ id }: { id: string }) => {
 
   if (!incident) {
     return (
-      <div className="p-8 text-center text-text-muted font-mono text-xs border border-dashed border-border rounded-xl">
+      <div className="p-8 text-center text-text-muted text-xs border border-dashed border-border rounded-xl">
         Incident not found or no longer active.
       </div>
     );
@@ -109,7 +109,7 @@ const IncidentView = ({ id }: { id: string }) => {
       {isError && <p role="status" className="text-sm text-warning">Refresh failed. Showing the last available data.</p>}
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed top-20 right-6 z-50 p-3 rounded-lg bg-surface border border-accent-primary shadow-xl text-xs font-mono text-text-primary flex items-center gap-2 event-slide-in">
+        <div className="fixed top-20 right-6 z-50 p-3 rounded-lg bg-surface border border-accent-primary shadow-xl text-xs text-text-primary flex items-center gap-2 event-slide-in">
           <CheckCircle className="w-4 h-4 text-accent-primary" />
           <span>{toastMessage}</span>
         </div>
@@ -119,7 +119,7 @@ const IncidentView = ({ id }: { id: string }) => {
       <div>
         <Link
           to={'/incidents' + (typeof previous === 'string' && previous.startsWith('?') ? previous : '')}
-          className="inline-flex items-center gap-1.5 text-xs font-mono text-text-muted hover:text-text-primary transition-colors mb-3"
+          className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary transition-colors mb-3"
         >
           <ArrowLeft className="w-3.5 h-3.5" /> Back to Incidents
         </Link>
@@ -135,7 +135,7 @@ const IncidentView = ({ id }: { id: string }) => {
               <button
                 onClick={() => ackMutation.mutate()}
                 disabled={ackMutation.isPending}
-                className="px-3.5 py-1.5 rounded-lg bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25 font-mono font-bold text-xs transition-colors flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg bg-warning/15 text-warning border border-warning/30 hover:bg-warning/25 font-bold text-xs transition-colors flex items-center gap-1.5"
               >
                 <Check className="w-3.5 h-3.5" />
                 {ackMutation.isPending ? 'Acknowledging...' : 'Acknowledge'}
@@ -146,7 +146,7 @@ const IncidentView = ({ id }: { id: string }) => {
               <button
                 onClick={() => investigateMutation.mutate()}
                 disabled={investigateMutation.isPending}
-                className="px-3.5 py-1.5 rounded-lg bg-accent-primary/15 text-accent-primary border border-accent-primary/30 hover:bg-accent-primary/25 font-mono font-bold text-xs transition-colors flex items-center gap-1.5"
+                className="px-3.5 py-1.5 rounded-lg bg-accent-primary/15 text-accent-primary border border-accent-primary/30 hover:bg-accent-primary/25 font-bold text-xs transition-colors flex items-center gap-1.5"
               >
                 <Search className="w-3.5 h-3.5" />
                 {investigateMutation.isPending ? 'Updating...' : 'Investigate'}
@@ -166,14 +166,14 @@ const IncidentView = ({ id }: { id: string }) => {
 
             {isResolved && (
               <>
-                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-success/15 text-success text-xs font-mono font-bold border border-success/30">
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-success/15 text-success text-xs font-bold border border-success/30">
                   <CheckCircle className="w-3.5 h-3.5" /> Resolved at{' '}
                   {incident.resolvedAt ? new Date(incident.resolvedAt).toLocaleTimeString() : 'N/A'}
                 </div>
                 {canResolve && <button
                   onClick={() => reopenMutation.mutate()}
                   disabled={!canResolve || reopenMutation.isPending}
-                  className="px-3.5 py-1.5 rounded-lg bg-raised text-text-muted hover:text-text-primary border border-border hover:bg-surface font-mono font-bold text-xs transition-colors flex items-center gap-1.5"
+                  className="px-3.5 py-1.5 rounded-lg bg-raised text-text-muted hover:text-text-primary border border-border hover:bg-surface font-bold text-xs transition-colors flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   {reopenMutation.isPending ? 'Reopening...' : 'Reopen'}
@@ -182,7 +182,7 @@ const IncidentView = ({ id }: { id: string }) => {
             )}
           </div>
         </div>
-        <details className="text-xs mt-2 text-text-muted"><summary>{incident.id} · Technical details</summary>
+        <details className="text-xs mt-2 text-text-muted"><summary>{incident.id}, Technical details</summary>
           <code>{incident.title}</code>
         </details>
       </div>
@@ -208,13 +208,13 @@ const IncidentView = ({ id }: { id: string }) => {
           {/* Executive Summary */}
           <div className="p-5 rounded-xl bg-surface border border-border space-y-4">
             <div>
-              <h3 className="text-xs font-mono uppercase text-text-muted tracking-wider mb-1.5 flex items-center gap-2">
+              <h2 className="text-xs text-text-muted mb-1.5 flex items-center gap-2">
                 <FileText className="w-3.5 h-3.5 text-accent-primary" /> Incident Summary
-              </h3>
+              </h2>
               <p className="text-xs text-text-primary leading-relaxed">{incident.summary}</p>
             </div>
 
-            <div className="pt-3 border-t border-border flex flex-wrap gap-4 text-xs font-mono text-text-muted">
+            <div className="pt-3 border-t border-border flex flex-wrap gap-4 text-xs text-text-muted">
               <div>
                 <span>Started:</span>{' '}
                 <span className="text-text-primary font-semibold">{new Date(incident.startedAt).toLocaleString()}</span>
@@ -239,9 +239,9 @@ const IncidentView = ({ id }: { id: string }) => {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-accent-primary" />
-                <h3 className="font-semibold text-sm text-text-primary">Recorded correlation explanations</h3>
+                <h2 className="font-semibold text-sm text-text-primary">Recorded correlation explanations</h2>
               </div>
-              <span className="text-xs font-mono text-text-muted">
+              <span className="text-xs text-text-muted">
                 {incident.evidence?.length || 0} correlated signals
               </span>
             </div>
@@ -255,24 +255,24 @@ const IncidentView = ({ id }: { id: string }) => {
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-full bg-accent-primary/15 text-accent-primary flex items-center justify-center font-mono font-bold text-[10px]">
+                      <span className="w-5 h-5 rounded-full bg-accent-primary/15 text-accent-primary flex items-center justify-center font-bold text-[10px]">
                         #{index + 1}
                       </span>
-                      <span className="font-mono font-bold text-accent-secondary uppercase text-[11px]">
+                      <span className="font-bold text-accent-secondary text-[11px]">
                         {ev.type}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 font-mono">
+                    <div className="flex items-center gap-2">
                       <span className="text-[10px] text-text-muted">Correlation Weight:</span>
                       <span className="px-2 py-0.5 rounded bg-surface border border-border text-text-primary font-bold text-[11px]">
                         {Math.round(ev.weight * 100)}%
                       </span>
                     </div>
                   </div>
-                  <p className="text-text-primary font-mono text-xs leading-relaxed bg-surface p-2.5 rounded-lg border border-border">
+                  <p className="text-text-primary text-xs leading-relaxed bg-surface p-2.5 rounded-lg border border-border">
                     {ev.explanation}
                   </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-4 text-[10px] font-mono text-text-muted">
+                  <div className="mt-2 flex flex-wrap items-center gap-4 text-[10px] text-text-muted">
                     {ev.eventId && <Link className="underline" to={'/events?id=' + encodeURIComponent(ev.eventId)}>Event {ev.eventId}</Link>}
                     {ev.anomalyId && <Link className="underline" to={'/anomalies?id=' + encodeURIComponent(ev.anomalyId)}>Anomaly {ev.anomalyId}</Link>}
                     <span>Timestamp: {new Date(ev.createdAt).toLocaleTimeString()}</span>
@@ -287,13 +287,13 @@ const IncidentView = ({ id }: { id: string }) => {
             <div className="p-5 rounded-xl bg-surface border border-border">
               <div className="flex items-center gap-2 mb-3">
                 <Activity className="w-4 h-4 text-accent-secondary" />
-                <h3 className="font-semibold text-sm text-text-primary">Correlated Telemetry Events</h3>
+                <h2 className="font-semibold text-sm text-text-primary">Correlated Telemetry Events</h2>
               </div>
               <div className="space-y-2">
                 {incident.relatedEvents.map((ev) => (
                   <div
                     key={ev.eventId}
-                    className="p-3 rounded-lg bg-raised border border-border font-mono text-xs flex items-center justify-between"
+                    className="p-3 rounded-lg bg-raised border border-border text-xs flex items-center justify-between"
                   >
                     <div>
                       <div className="flex items-center gap-2">
@@ -327,16 +327,16 @@ const IncidentView = ({ id }: { id: string }) => {
         <div className="space-y-6">
           {/* Affected Services */}
           <div className="p-5 rounded-xl bg-surface border border-border">
-            <h3 className="font-semibold text-sm text-text-primary mb-3">Affected Microservices</h3>
+            <h2 className="font-semibold text-sm text-text-primary mb-3">Affected Microservices</h2>
             <div className="space-y-2">
               {incident.affectedServices?.map((svc) => (
                 <Link
                   key={svc}
                   to={`/services/${encodeURIComponent(svc)}`}
-                  className="flex items-center justify-between p-2.5 rounded-lg bg-raised border border-border hover:border-accent-primary/50 text-xs font-mono transition-colors"
+                  className="flex items-center justify-between p-2.5 rounded-lg bg-raised border border-border hover:border-accent-primary/50 text-xs transition-colors"
                 >
                   <span className="font-bold text-text-primary">{svc}</span>
-                  <span className="text-accent-primary hover:underline text-[11px]">Inspect →</span>
+                  <span className="text-accent-primary hover:underline text-[11px]">Inspect</span>
                 </Link>
               ))}
             </div>
@@ -346,19 +346,19 @@ const IncidentView = ({ id }: { id: string }) => {
           <div className="p-5 rounded-xl bg-surface border border-border">
             <div className="flex items-center gap-2 mb-3">
               <History className="w-4 h-4 text-text-muted" />
-              <h3 className="font-semibold text-sm text-text-primary">Append-Only Audit Trail</h3>
+              <h2 className="font-semibold text-sm text-text-primary">Append-Only Audit Trail</h2>
             </div>
             <div className="space-y-2.5">
               {incident.auditTrail?.length === 0 ? (
-                <div className="text-xs text-text-muted font-mono">No audit actions recorded yet.</div>
+                <div className="text-xs text-text-muted">No audit actions recorded yet.</div>
               ) : (
                 incident.auditTrail?.map((log) => (
-                  <div key={log.id} className="p-2.5 rounded-lg bg-raised border border-border text-xs font-mono">
+                  <div key={log.id} className="p-2.5 rounded-lg bg-raised border border-border text-xs">
                     <div className="flex items-center justify-between text-[10px] text-text-muted mb-1">
                       <span className="font-bold text-accent-secondary">{log.actor}</span>
                       <span>{new Date(log.createdAt).toLocaleTimeString()}</span>
                     </div>
-                    <div className="text-text-primary font-bold text-[11px] uppercase mb-0.5">{log.action}</div>
+                    <div className="text-text-primary font-bold text-[11px] mb-0.5">{log.action}</div>
                     <div className="text-text-muted text-[10px]">{log.details}</div>
                   </div>
                 ))

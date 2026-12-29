@@ -195,7 +195,7 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
     </label>
   </div>;
   const controls = <div className="chart-tools">
-    <span>{interval} intervals · {visible.length} of {times.length} shown · local time</span>
+    <span>{interval} intervals, {visible.length} of {times.length} shown, local time</span>
         {typeof document !== 'undefined' && document.fullscreenEnabled && <button type="button" className="focus-object" onClick={event=>{
           const panel = event.currentTarget.closest<HTMLElement>('.chart-section')
           if (!panel) return
@@ -230,7 +230,7 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
             <td key={i}>{n != null && Number.isFinite(n) && n >= 0 ? n : '—'}</td>)}</tr>;
       })}</tbody>
     </table></div>
-    {variant === 'analytics' && <p>Incidents by day · {days.map(d => d.day + ' ' + d.incidents).join(' · ') || 'Unavailable'}</p>}
+    {variant === 'analytics' && <p>Incidents by day, {days.map(d => d.day + ' ' + d.incidents).join(', ') || 'Unavailable'}</p>}
   </details>;
   const latencyPanel = <Panel title="Request latency" detail={<>
     {percentiles.map(([key, color]) => <button key={key} type="button" className="telemetry-key percentile"
@@ -243,7 +243,7 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
     {focusKey && <button className="clear-signal" type="button" onClick={()=>setFocusKey(null)}>Show all</button>}
   </>} empty={populated.length ? undefined : 'No latency readings in this window.'}>
     {single ? <div className="single-reading">
-      <time title={stamp(single)}>{bucketTime(stamp(single), true)} · {single.samples} samples</time>
+      <time title={stamp(single)}>{bucketTime(stamp(single), true)}, {single.samples} samples</time>
       <dl>{percentiles.map(([key]) => <div key={key} className={focusKey === key ? "selected-reading" : undefined}><dt>{key.toUpperCase()}</dt><dd>{single[key] == null ? '—' : tooltipValue(single[key]) + ' ms'}</dd></div>)}</dl>
       <p>Trend unavailable until a second interval has readings.</p>
     </div> : <ResponsiveContainer width="100%" height="100%" minWidth={0}>
@@ -263,12 +263,12 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
     </ResponsiveContainer>}
   </Panel>;
 
-  const volumeDetail = events !== undefined ? events.toLocaleString() + ' events · ' + interval + ' intervals' : range;
+  const volumeDetail = events !== undefined ? events.toLocaleString() + ' events in ' + interval + ' intervals' : range;
   if (variant === 'dashboard') {
     const showingErrors = countField === 'errors';
     return <section className="chart-section">{controls}{strip}<div className="overview-charts">
       {latencyPanel}
-      <Panel title="Event volume" detail={showingErrors && errors !== undefined ? errors.toLocaleString() + ' errors · ' + interval + ' intervals' : volumeDetail}
+      <Panel title="Event volume" detail={showingErrors && errors !== undefined ? errors.toLocaleString() + ' errors in ' + interval + ' intervals' : volumeDetail}
         action={<div role="group" aria-label="Volume series" className="range-control range-small">
           <button type="button" aria-pressed={!showingErrors} onClick={() => setCountField('events')}>Events</button>
           <button type="button" aria-pressed={showingErrors} onClick={() => setCountField('errors')}>Errors</button>
@@ -284,11 +284,11 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
       <Counts rows={volume} field="events" label="Events" color="var(--chart-teal)" />
     </Panel>
     {latencyPanel}
-    <Panel title="Errors" detail={'ERROR and CRITICAL · ' + range}
+    <Panel title="Errors" detail={'ERROR and CRITICAL, ' + range}
       empty={!events ? noEvents : errors === undefined ? 'Error totals unavailable.' : !errors ? 'No errors across ' + events.toLocaleString() + ' events.' : undefined}>
       <Counts rows={volume} field="errors" label="Errors" color="var(--chart-coral)" />
     </Panel>
-    <Panel title="Incident frequency" detail="Incidents opened · last 7 days"
+    <Panel title="Incident frequency" detail="Incidents opened in the last 7 days"
       empty={!days.length ? 'Incident history unavailable.' : days.some(row => row.incidents > 0) ? undefined : 'No incidents opened in the last 7 days.'}>
       <Counts rows={days} field="incidents" label="Incidents" color="var(--chart-teal)" />
     </Panel>

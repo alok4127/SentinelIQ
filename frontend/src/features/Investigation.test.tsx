@@ -60,7 +60,7 @@ it('recovers incident detail from an outage and distinguishes occurrence, anomal
   const labels = Array.from(el.querySelectorAll('li strong'), e => e.textContent);
   expect(labels).toEqual(['Event occurred', 'Anomaly window ended', 'Evidence recorded', 'Evidence recorded']);
   expect(el.textContent).toContain('observed 100, baseline 10');
-  expect(el.textContent).toMatch(/1 anomaly · 1 distinct telemetry event\b/);
+  expect(el.textContent).toMatch(/1 anomaly, 1 distinct telemetry event\b/);
 });
 
 it('shows an empty investigation without inventing a candidate', async () => {
@@ -99,8 +99,8 @@ it('refetches the selected analytics window and distinguishes a zero duration fr
   expect(request.mock.calls.map(([url]) => url)).toContain('/api/analytics/overview?window=6h');
   expect(el.querySelector('[aria-label="Analytics time window"] [aria-pressed="true"]')?.textContent).toBe('6h');
   expect(el.textContent).toContain('0.0 min');
-  expect(el.textContent).toContain('1 resolved samples');
-  expect(el.textContent).toContain('4 incidents started · 2 anomaly records created');
+  expect(el.textContent).toContain('1 resolved incident from this window');
+  expect(el.textContent).toContain('4 incidents started, 2 anomaly records created');
 });
 
 it('retains an unsaved resolution summary after a failed write and posts only its type and text on retry', async () => {

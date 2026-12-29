@@ -70,12 +70,12 @@ export const TopologyPage: React.FC = () => {
         <div>
           <h1 className="text-xl font-bold text-text-primary tracking-tight">Service Topology Graph</h1>
           <p className="text-xs text-text-muted mt-0.5">
-            Configured catalog dependencies (including seeded examples). Highlighted links connect two services named in the same active incident among the 50 highest priority unresolved incidents.
+            Select a service to inspect its dependencies. Highlighted links connect services in the same incident among the 50 highest-priority open incidents. The catalog includes sample services.
           </p>
         </div>
 
         <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
-          <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface text-xs font-mono">
+          <div className="flex items-center gap-1 p-1 rounded-lg border border-border bg-surface text-xs">
             <button
               onClick={() => setZoom((z) => Math.max(0.7, z - 0.1))}
               className="p-1 rounded-md hover:bg-raised text-text-muted hover:text-text-primary transition-colors"
@@ -211,14 +211,14 @@ export const TopologyPage: React.FC = () => {
                     <text
                       textLength={node.name.length > 22 ? 176 : undefined} lengthAdjust="spacingAndGlyphs" x="32"
                       y="28"
-                      className="fill-text-primary font-mono text-[13px] font-bold select-none"
+                      className="fill-text-primary text-[13px] font-bold select-none"
                     >
                       {node.name}
                     </text>
                     <text aria-hidden="true"
                       x="20"
                       y="52"
-                      className="fill-text-muted font-mono text-[10px] select-none"
+                      className="fill-text-muted text-[10px] select-none"
                     >
                       {' ' + subtitle}
                     </text>
@@ -234,12 +234,12 @@ export const TopologyPage: React.FC = () => {
           {activeNodeData ? (
             <div className="space-y-4">
               <div>
-                <span className="text-[10px] font-mono uppercase text-text-muted">Node Inspector</span>
-                <h3 className="text-base font-bold font-mono text-text-primary mt-0.5">{activeNodeData.name}</h3>
+                <span className="text-[10px] text-text-muted">Node Inspector</span>
+                <h2 className="text-base font-bold text-text-primary mt-0.5">{activeNodeData.name}</h2>
                 <span className="text-xs text-text-secondary">{activeNodeData.description}</span>
               </div>
 
-              <div className="pt-3 border-t border-border space-y-2 font-mono text-xs">
+              <div className="pt-3 border-t border-border space-y-2 text-xs">
                 <div className="flex justify-between py-1 border-b border-border/50">
                   <span className="text-text-muted">Health:</span>
                   <span
@@ -281,35 +281,35 @@ export const TopologyPage: React.FC = () => {
               </div>
 
               <div className="pt-3 border-t border-border">
-                <span className="text-[11px] font-mono text-text-muted block mb-1.5">Downstream Links:</span>
+                <span className="text-[11px] text-text-muted block mb-1.5">Downstream Links:</span>
                 <div className="flex flex-wrap gap-1">
                   {activeNodeData.dependencies?.length > 0 ? (
                     activeNodeData.dependencies.map((d) => (
                       <span
                         key={d}
-                        className="px-2 py-0.5 rounded bg-raised border border-border text-[11px] font-mono text-accent-secondary"
+                        className="px-2 py-0.5 rounded bg-raised border border-border text-[11px] text-accent-secondary"
                       >
                         {d}
                       </span>
                     ))
                   ) : (
-                    <span className="text-xs text-text-muted font-mono">No downstream links</span>
+                    <span className="text-xs text-text-muted">No downstream links</span>
                   )}
                 </div>
               </div>
 
-              <p className="text-xs">{activeNodeData.recentAnomaliesCount} recent anomalies · {activeNodeData.activeIncidentsCount} active incidents</p>
+              <p className="text-xs">{activeNodeData.recentAnomaliesCount} recent anomalies, {activeNodeData.activeIncidentsCount} active incidents</p>
               {activeIncidents.filter(i => i.affectedServices.some(s => identity(s) === identity(activeNodeData.name))).map(i =>
                 <Link key={i.id} className="block text-accent-primary underline" to={`/incidents/${encodeURIComponent(i.id)}`}>{incidentName(i.title)}</Link>)}
               <Link
                 to={`/services/${encodeURIComponent(activeNodeData.name)}`}
-                className="mt-4 block w-full py-2 rounded-lg bg-accent-primary text-[color:var(--on-accent)] text-center text-xs font-mono font-bold hover:bg-accent-primary/90 transition-colors"
+                className="mt-4 block w-full py-2 rounded-lg bg-accent-primary text-[color:var(--on-accent)] text-center text-xs font-bold hover:bg-accent-primary/90 transition-colors"
               >
                 Inspect service →
               </Link>
             </div>
           ) : (
-            <div className="text-center text-text-muted text-xs font-mono my-auto">
+            <div className="text-center text-text-muted text-xs my-auto">
               Select a service node in the topology diagram to inspect telemetry and dependency metrics.
             </div>
           )}

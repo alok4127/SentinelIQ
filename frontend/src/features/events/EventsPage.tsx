@@ -45,7 +45,7 @@ export const EventsPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface text-xs font-mono">
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface text-xs">
             <Search className="w-3.5 h-3.5 text-text-muted" />
             <input disabled={paused}
               type="text"
@@ -55,7 +55,7 @@ export const EventsPage: React.FC = () => {
                 setSearchQuery(e.target.value);
 
               }}
-              className="bg-transparent text-text-primary outline-none text-xs font-mono w-32 placeholder:text-text-muted"
+              className="bg-transparent text-text-primary outline-none text-xs w-32 placeholder:text-text-muted"
             />
           </div>
 
@@ -66,7 +66,7 @@ export const EventsPage: React.FC = () => {
             onChange={(e) => {
               setServiceFilter(e.target.value);
             }}
-            className="px-3 py-1.5 rounded-lg border border-border bg-surface text-xs font-mono text-text-primary outline-none focus:border-accent-primary w-28 placeholder:text-text-muted"
+            className="px-3 py-1.5 rounded-lg border border-border bg-surface text-xs text-text-primary outline-none focus:border-accent-primary w-28 placeholder:text-text-muted"
           />
 
           <select disabled={paused} aria-label="Severity filter" value={severityFilter}
@@ -74,7 +74,7 @@ export const EventsPage: React.FC = () => {
               setSeverityFilter(e.target.value);
 
             }}
-            className="px-3 py-1.5 rounded-lg border border-border bg-surface text-xs font-mono text-text-primary outline-none cursor-pointer"
+            className="px-3 py-1.5 rounded-lg border border-border bg-surface text-xs text-text-primary outline-none cursor-pointer"
           >
             <option value="">All Severities</option>
             <option value="INFO">INFO</option>
@@ -88,12 +88,12 @@ export const EventsPage: React.FC = () => {
       {/* Events Table */}
       <div className="inspection-tools">
         <button className="console-link" aria-pressed={paused} disabled={!data} onClick={() => setPaused(!paused)}>{paused ? 'Resume updates' : 'Pause updates'}</button>
-        <span>{paused ? 'Paused · resume to apply filters' : 'Newest first'} · {data?.totalElements ?? '—'} records</span>
+        <span>{paused ? 'Paused. Resume to apply filters' : 'Newest first'}, {data?.totalElements ?? '—'} records</span>
       </div>
       <div className="rounded-xl bg-surface border border-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="record-table event-table w-full text-left text-xs font-mono">
-            <thead className="bg-raised text-text-muted border-b border-border uppercase text-[10px]">
+          <table className="record-table event-table w-full text-left text-xs">
+            <thead className="bg-raised text-text-muted border-b border-border text-[10px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Event ID</th>
                 <th className="py-3 px-4 font-semibold">Service</th>
@@ -151,7 +151,7 @@ export const EventsPage: React.FC = () => {
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="p-3 border-t border-border flex items-center justify-between text-xs font-mono text-text-muted">
+          <div className="p-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
             <span>
               Page {page + 1} of {totalPages}
             </span>

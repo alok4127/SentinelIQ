@@ -20,26 +20,26 @@ export const SettingsPage: React.FC = () => {
       <div>
         <h1 className="text-xl font-bold text-text-primary tracking-tight">Console Preferences</h1>
         <p className="text-xs text-text-muted mt-0.5">
-          Appearance and recovery preferences for this browser
+          These settings apply to this browser.
         </p>
       </div>
 
-      <div className="space-y-6">
+      <div className="console-preferences">
         {/* Appearance Settings */}
-        <div className="p-6 rounded-xl bg-surface border border-border space-y-4">
+        <div className="space-y-3 py-5 border-t border-border">
           <div className="flex items-center gap-2 mb-2">
             <Eye className="w-4 h-4 text-accent-primary" />
-            <h3 className="font-semibold text-sm text-text-primary">Interface Theme</h3>
+            <h2 className="font-semibold text-sm text-text-primary">Appearance</h2>
           </div>
           <p className="text-xs text-text-muted">
-            Light mode pairs signal red with charcoal navigation. Dark mode uses merlot and white. Choose System to follow your device.
+            Choose System to follow the appearance setting on your device.
           </p>
 
           <div className="grid grid-cols-3 gap-3 max-w-md pt-2">
             <button
               aria-pressed={theme === 'dark'}
               onClick={() => setTheme('dark')}
-              className={`p-3 rounded-lg border text-xs font-mono flex items-center justify-center gap-2 transition-all ${
+              className={`p-3 rounded-lg border text-xs flex items-center justify-center gap-2 transition-all ${
                 theme === 'dark'
                   ? 'bg-raised border-accent-primary text-accent-primary font-bold shadow-sm ring-1 ring-accent-primary'
                   : 'bg-raised/40 border-border text-text-muted hover:text-text-primary'
@@ -51,7 +51,7 @@ export const SettingsPage: React.FC = () => {
             <button
               aria-pressed={theme === 'light'}
               onClick={() => setTheme('light')}
-              className={`p-3 rounded-lg border text-xs font-mono flex items-center justify-center gap-2 transition-all ${
+              className={`p-3 rounded-lg border text-xs flex items-center justify-center gap-2 transition-all ${
                 theme === 'light'
                   ? 'bg-raised border-accent-primary text-accent-primary font-bold shadow-sm ring-1 ring-accent-primary'
                   : 'bg-raised/40 border-border text-text-muted hover:text-text-primary'
@@ -63,7 +63,7 @@ export const SettingsPage: React.FC = () => {
             <button
               aria-pressed={theme === 'system'}
               onClick={() => setTheme('system')}
-              className={`p-3 rounded-lg border text-xs font-mono flex items-center justify-center gap-2 transition-all ${
+              className={`p-3 rounded-lg border text-xs flex items-center justify-center gap-2 transition-all ${
                 theme === 'system'
                   ? 'bg-raised border-accent-primary text-accent-primary font-bold shadow-sm ring-1 ring-accent-primary'
                   : 'bg-raised/40 border-border text-text-muted hover:text-text-primary'
@@ -75,10 +75,10 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         {/* Accessibility & Motion */}
-        <div className="p-6 rounded-xl bg-surface border border-border space-y-4">
+        <div className="space-y-3 py-5 border-t border-border">
           <div className="flex items-center gap-2 mb-2">
             <Sliders className="w-4 h-4 text-accent-secondary" />
-            <h3 className="font-semibold text-sm text-text-primary">Motion & Accessibility</h3>
+            <h2 className="font-semibold text-sm text-text-primary">Motion</h2>
           </div>
           <p className="text-xs text-text-muted">
             Respect system accessibility preferences or suppress live chart and drawer motion.
@@ -100,10 +100,10 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         {/* Audio Alerts */}
-        <div className="p-6 rounded-xl bg-surface border border-border space-y-4">
+        <div className="space-y-3 py-5 border-t border-border">
           <div className="flex items-center gap-2 mb-2">
             {soundEnabled ? <Volume2 className="w-4 h-4 text-success" /> : <VolumeX className="w-4 h-4 text-text-muted" />}
-            <h3 className="font-semibold text-sm text-text-primary">Incident Audio Chimes</h3>
+            <h2 className="font-semibold text-sm text-text-primary">Incident alerts</h2>
           </div>
           <p className="text-xs text-text-muted">
             This console stores your audio preference. Audible notifications are currently unavailable.
@@ -111,7 +111,7 @@ export const SettingsPage: React.FC = () => {
 
           <div className="flex items-center justify-between pt-2 max-w-md">
             <div>
-              <span className="text-xs font-bold text-text-primary block">Critical Alert Sound</span>
+              <span className="text-xs font-bold text-text-primary block">Critical alert sound</span>
               <span className="text-[11px] text-text-muted">Save this preference on this browser</span>
             </div>
             <input
@@ -125,16 +125,16 @@ export const SettingsPage: React.FC = () => {
         </div>
 
         {/* Telemetry Polling & Alerts */}
-        <div className="p-6 rounded-xl bg-surface border border-border space-y-4">
+        <div className="space-y-3 py-5 border-t border-border">
           <div className="flex items-center gap-2 mb-2">
             <Bell className="w-4 h-4 text-warning" />
-            <h3 className="font-semibold text-sm text-text-primary">Polling Cadence</h3>
+            <h2 className="font-semibold text-sm text-text-primary">Refresh interval</h2>
           </div>
           <p className="text-xs text-text-muted">
             During stream outages, refresh active views at this interval. Regular polling continues. Missed stream messages cannot be replayed.
           </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg pt-2 text-xs font-mono">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-lg pt-2 text-xs">
             <div>
               <label htmlFor="resync-interval" className="text-text-muted block mb-1.5">REST Resync Interval (seconds):</label>
               <select

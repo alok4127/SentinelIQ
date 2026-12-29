@@ -44,12 +44,12 @@ export const AnomaliesPage: React.FC = () => {
       {/* Anomalies Table */}
       <div className="inspection-tools">
         <button className="console-link" aria-pressed={paused} disabled={!data} onClick={() => setPaused(!paused)}>{paused ? 'Resume updates' : 'Pause updates'}</button>
-        <span>{paused ? 'Paused · resume to apply filters' : 'Newest first'} · {data?.totalElements ?? '—'} records</span>
+        <span>{paused ? 'Paused. Resume to apply filters' : 'Newest first'}, {data?.totalElements ?? '—'} records</span>
       </div>
       <div className="rounded-xl bg-surface border border-border overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="record-table anomaly-table w-full text-left text-xs font-mono">
-            <thead className="bg-raised text-text-muted border-b border-border uppercase text-[10px]">
+          <table className="record-table anomaly-table w-full text-left text-xs">
+            <thead className="bg-raised text-text-muted border-b border-border text-[10px]">
               <tr>
                 <th className="py-3 px-4 font-semibold">Anomaly ID</th>
                 <th className="py-3 px-4 font-semibold">Microservice</th>
@@ -107,7 +107,7 @@ export const AnomaliesPage: React.FC = () => {
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="p-3 border-t border-border flex items-center justify-between text-xs font-mono text-text-muted">
+          <div className="p-3 border-t border-border flex items-center justify-between text-xs text-text-muted">
             <span>
               Page {page + 1} of {totalPages}
             </span>

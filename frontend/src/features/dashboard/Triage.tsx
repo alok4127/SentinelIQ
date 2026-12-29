@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, Activity, Database, Layers } from 'lucide-react';
+import { Activity, Database, Layers } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { elapsed, incidentName, Signal } from '../../components/Signals';
 import type { Incident, Service, SystemHealth } from '../../types';
@@ -27,9 +27,9 @@ export function Triage({ incidents, total, services, health, stale, canOperate }
         </button>}
         <Link to="/services"><Activity size={14}/>{services?.length ? (services.length - failing!.length) + ' of ' + services.length + ' services healthy' : 'No service readings'}</Link>
         {canOperate && <Link to="/system-health"><Database size={14}/>Ingestion {metrics?.databaseWriteReady == null ? 'unknown' : metrics.databaseWriteReady ? 'writable' : 'blocked'}</Link>}
-        {canOperate && <Link to="/system-health"><Layers size={14}/>{metrics?.outboxCountsAvailable ? metrics.outboxPending + ' pending · ' + metrics.outboxOverdue + ' overdue' : 'Backlog unknown'}</Link>}
+        {canOperate && <Link to="/system-health"><Layers size={14}/>{metrics?.outboxCountsAvailable ? metrics.outboxPending + ' pending, ' + metrics.outboxOverdue + ' overdue' : 'Backlog unknown'}</Link>}
       </div>
-      <Link className="console-link" to="/incidents?status=ACTIVE">{total} active {total === 1 ? 'incident' : 'incidents'} <ArrowRight size={14}/></Link>
+      <Link className="console-link" to="/incidents?status=ACTIVE">{total} active {total === 1 ? 'incident' : 'incidents'}</Link>
     </div>
     {incidents.map((inc, index) => <article key={inc.id} className={'priority-row level-' + inc.severity}>
       <div className="priority-label"><Signal meter value={inc.severity}/><Signal value={inc.status}/></div>
@@ -41,7 +41,7 @@ export function Triage({ incidents, total, services, health, stale, canOperate }
         <time dateTime={inc.startedAt}>{new Date(inc.startedAt).toLocaleString()}</time>
       </div>
       <Link className={index ? 'console-link' : 'console-action'} to={'/incidents/' + encodeURIComponent(inc.id)}>
-        {index ? 'Evidence' : 'Investigate'} {inc.evidenceCount != null && '(' + inc.evidenceCount + ')'} <ArrowRight size={14}/>
+        {index ? 'Evidence' : 'Investigate'} {inc.evidenceCount != null && '(' + inc.evidenceCount + ')'}
       </Link>
     </article>)}
   </section>;

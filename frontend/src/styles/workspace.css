@@ -154,7 +154,7 @@
 
 /* Signal red locates the workspace. Status badges keep their own surfaces. */
 :root:not(.dark) .console-header {
-  background:var(--color-accent-primary);
+  background-color:var(--color-accent-primary);
   border-color:var(--color-accent-primary-hover);
 }
 :root:not(.dark) .console-header > div:first-child {
@@ -170,7 +170,7 @@
 :root:not(.dark) .console-header :focus-visible { outline-color:white }
 :root:not(.dark) .console-header > div:last-child > div button:focus-visible { outline-color:var(--color-text-primary) }
 :root:not(.dark) .operations .overview-metrics {
-  background:#922125;
+  background-color:#922125;
   color:#FFF9EF;
   --color-text-secondary:#F7F5F3;
   --color-text-muted:#D4D2D1;
@@ -264,7 +264,7 @@
  html:not(.reduced-motion) .overview-charts .telemetry-panel{animation:rackFocus .63s cubic-bezier(.17,.78,.3,1) backwards;transform-origin:top}
  html:not(.reduced-motion) .overview-charts .telemetry-panel+section{animation-delay:.16s}
  html:not(.reduced-motion) .overview-charts .telemetry-plot{animation:traceScope 1s .22s cubic-bezier(.23,.73,.23,1) backwards}
- html:not(.reduced-motion) .overview-metrics{animation:traceScope .72s ease-out}
+
 }
 
 
@@ -323,4 +323,63 @@ html.reduced-motion .chart-tools .interval-play {display:none}
 @media(prefers-reduced-motion:no-preference){
  @keyframes focusEntry{from{opacity:.2;transform:translateY(12px) scale(.985)}to{opacity:1;transform:none}}
  .chart-section:fullscreen>*{animation:focusEntry .32s ease-out}
+}
+.operations .overview-metrics dd,.operations .overview-metrics dd strong{letter-spacing:-.018em;font-variant-numeric:tabular-nums}
+.operations .console-link,.window-help .console-link{text-underline-offset:4px;text-decoration:underline;text-decoration-thickness:1px}
+.window-help{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;font-size:.9rem;color:var(--color-text-secondary)}
+.window-help button{padding:6px 0;background:transparent;border:0;cursor:pointer;font:inherit;font-weight:600}
+.window-help .console-link{min-height:36px}
+/* Secondary views share one reading surface per task. */
+.checks-heading,.component-check {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.3rem 1.5rem}
+.checks-heading {padding-bottom:1rem}
+.checks-heading label {display:flex;align-items:center;gap:.6rem;cursor:pointer;font-size:.9rem}
+.checks-heading input {accent-color:var(--color-accent-primary);width:1rem;height:1rem}
+.component-check {padding:1rem 0;border-top:1px solid var(--color-border);font-size:.9rem;overflow-wrap:anywhere}
+.component-check h3 {font-weight:600}
+.component-check p,.component-check span:last-child {color:var(--color-text-secondary);font-size:.85rem}
+.component-check > span {justify-self:end;font-variant-numeric:tabular-nums}
+.console-preferences h2 {font-size:1rem}
+.console-preferences p {max-width:68ch;line-height:1.55;font-size:.875rem}
+.traffic-choices .simulator-option {border:0;border-top:1px solid var(--color-border);border-radius:0;align-items:baseline;background:transparent;padding:1rem}
+.traffic-choices .simulator-option:has(:checked) {background:rgba(var(--color-accent-primary-rgb),.08)}
+.traffic-choices .simulator-option>span {display:grid;grid-template-columns:minmax(10rem,1fr) 3fr;gap:1.25rem;align-items:baseline;flex:1}
+.traffic-choices .simulator-option small {margin:0;font-size:.875rem;line-height:1.45}
+.reliability-readings {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-block:1px solid var(--color-border);font-variant-numeric:tabular-nums}
+.reliability-readings .reading {padding:1rem;overflow-wrap:anywhere}
+.reliability-readings .reading + .reading {border-inline-start:1px solid var(--color-border)}
+.service-rates .service-reading {padding:.55rem 0;font-variant-numeric:tabular-nums}
+@media(max-width:920px){
+ .reliability-readings {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reliability-readings .reading:nth-child(3) {border-inline-start:none}
+ .reliability-readings .reading:nth-child(n+3) {border-top:1px solid var(--color-border)}
+ .traffic-choices .simulator-option>span {grid-template-columns:1fr;gap:.2rem}
+}
+@media(max-width:570px){
+ .checks-heading,.component-check {grid-template-columns:minmax(0,1fr);gap:.5rem}
+ .component-check > span {justify-self:start}
+ .reliability-readings .reading {padding:.75rem}
+}
+
+/* Warm red stays on the operational summary, away from chart values. */
+@media screen {
+  :root {
+    --summary-start:#af2629;
+    --summary-end:#68171d;
+    --console-wash:linear-gradient(133deg,#efd9cf,#f5f1e7 48%);
+    --simulator-fill:#a42126;
+    --simulator-ink:#fff;
+  }
+  .dark {
+    --summary-start:#78232b;
+    --summary-end:#321217;
+    --console-wash:linear-gradient(133deg,#251719,#191516 62%);
+    --simulator-fill:#f2a5a0;
+    --simulator-ink:#321217;
+  }
+  :root header.console-header {background-image:linear-gradient(105deg,var(--summary-start),var(--summary-end))}
+  :root .operations dl.overview-metrics {background-image:linear-gradient(110deg,var(--summary-start),var(--summary-end))}
+  main.console-background {background-image:var(--console-wash)}
+  main a.console-action[href="/simulator"]:not(:hover) {
+    background:var(--simulator-fill);color:var(--simulator-ink);border-color:var(--simulator-fill)
+  }
 }

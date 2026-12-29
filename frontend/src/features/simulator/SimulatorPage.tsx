@@ -3,15 +3,15 @@ import { QueryError } from '../../components/QueryError';
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api } from '../../services/api';
-import { Play, Square, AlertTriangle, ShieldCheck, Flame, Zap, ShieldAlert } from 'lucide-react';
+import { Play, Square, Zap, ShieldAlert } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const scenarios = [
-  { id: 'NORMAL', name: 'Normal traffic', Icon: ShieldCheck,
+  { id: 'NORMAL', name: 'Normal traffic',
     description: 'Successful requests across six services to establish a latency baseline.' },
-  { id: 'GRADUAL_DEGRADATION', name: 'Gradual degradation', Icon: AlertTriangle,
+  { id: 'GRADUAL_DEGRADATION', name: 'Gradual degradation',
     description: 'Payment requests slow down as simulated connection-pool pressure increases.' },
-  { id: 'CASCADING_FAILURE', name: 'Checkout outage', Icon: Flame,
+  { id: 'CASCADING_FAILURE', name: 'Checkout outage',
     description: 'Starts with healthy checkout traffic, then sends failures along the same payment, order and gateway traces.' },
 ] as const;
 
@@ -76,13 +76,13 @@ export const SimulatorPage: React.FC = () => {
       <div className="p-6 rounded-xl bg-surface border border-border space-y-6">
         <fieldset disabled={isRunning || startMutation.isPending} className="min-w-0">
           <legend className="mb-3 text-sm font-semibold">Scenario</legend>
-          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-            {scenarios.map(({ id, name, description, Icon }) => (
+          <div className="traffic-choices">
+            {scenarios.map(({ id, name, description }) => (
               <label key={id} className="simulator-option">
                 <input type="radio" name="simulator-scenario" value={id}
                   checked={selectedScenario === id} onChange={() => setSelectedScenario(id)} />
                 <span>
-                  <strong><Icon size={16} aria-hidden="true" /> {name}</strong>
+                  <strong>{name}</strong>
                   <small>{description}</small>
                 </span>
               </label>
@@ -91,7 +91,7 @@ export const SimulatorPage: React.FC = () => {
         </fieldset>
 
         {/* Sliders: Rate & Duration */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border font-mono text-xs">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-border text-xs">
           <div>
             <div className="flex justify-between mb-2">
               <label htmlFor="simulator-rate" className="text-text-muted">Emission rate</label>
@@ -138,7 +138,7 @@ export const SimulatorPage: React.FC = () => {
                 className="btn-primary"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
-                {startMutation.isPending ? 'Launching Engine...' : 'Run Scenario'}
+                {startMutation.isPending ? 'Starting simulation…' : 'Run Scenario'}
               </button>
             ) : (
               <button
@@ -154,7 +154,7 @@ export const SimulatorPage: React.FC = () => {
 
           {/* Real-time Progress Card */}
           {isRunning && (
-            <div className="flex-1 max-w-md p-3 rounded-lg bg-raised border border-border font-mono text-xs">
+            <div className="flex-1 max-w-md p-3 rounded-lg bg-raised border border-border text-xs">
               <div className="flex justify-between text-[11px] mb-1.5">
                 <span className="text-accent-primary font-bold">{status?.phase === 'BASELINE' ? 'Sending baseline traffic' : status?.phase === 'FAILURE' ? 'Sending checkout failures' : 'Sending traffic'}</span>
                 <span className="text-text-muted">{status?.remainingSeconds}s remaining</span>
@@ -183,23 +183,23 @@ export const SimulatorPage: React.FC = () => {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <ShieldAlert className="w-4 h-4 text-accent-primary" />
-              <h3 className="font-semibold text-sm text-text-primary">Pipeline Correlated Incidents</h3>
+              <h2 className="font-semibold text-sm text-text-primary">Related incidents</h2>
             </div>
-            <Link to="/incidents" className="text-xs text-accent-primary hover:underline font-mono">
-              View All →
+            <Link to="/incidents" className="text-xs text-accent-primary hover:underline">
+              All incidents
             </Link>
           </div>
           <div className="space-y-2">
             {recentIncidents.length === 0 ? (
-              <div className="p-4 rounded-lg bg-raised border border-border text-xs text-text-muted font-mono text-center">
-                No incidents triggered yet. Run Scenario 3 to induce a cascading failure.
+              <div className="py-3 text-sm text-text-secondary">
+                No recent incidents. Try Checkout outage to simulate a failed payment.
               </div>
             ) : (
               recentIncidents.map((inc) => (
                 <Link
                   key={inc.id}
                   to={`/incidents/${inc.id}`}
-                  className="block p-3 rounded-lg bg-raised border border-border hover:border-accent-primary/40 text-xs font-mono transition-colors"
+                  className="block py-3 border-b border-border hover:underline text-xs transition-colors"
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className={`badge ${inc.severity === 'CRITICAL' ? 'badge-critical' : 'badge-warning'}`}>
@@ -207,7 +207,7 @@ export const SimulatorPage: React.FC = () => {
                     </span>
                     <span className="text-[10px] text-text-muted">{new Date(inc.startedAt).toLocaleTimeString()}</span>
                   </div>
-                  <h4 className="font-semibold text-text-primary text-xs truncate">{incidentName(inc.title)}</h4>
+                  <h3 className="font-semibold text-text-primary text-xs truncate">{incidentName(inc.title)}</h3>
                 </Link>
               ))
             )}
@@ -219,26 +219,26 @@ export const SimulatorPage: React.FC = () => {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-warning" />
-              <h3 className="font-semibold text-sm text-text-primary">Statistical Anomaly Triggers</h3>
+              <h2 className="font-semibold text-sm text-text-primary">Detected anomalies</h2>
             </div>
-            <Link to="/anomalies" className="text-xs text-accent-primary hover:underline font-mono">
-              Registry →
+            <Link to="/anomalies" className="text-xs text-accent-primary hover:underline">
+              All anomalies
             </Link>
           </div>
           <div className="space-y-2">
             {recentAnomalies.length === 0 ? (
-              <div className="p-4 rounded-lg bg-raised border border-border text-xs text-text-muted font-mono text-center">
+              <div className="py-3 text-sm text-text-secondary">
                 No recent anomalies available.
               </div>
             ) : (
               recentAnomalies.map((a) => (
                 <div
                   key={a.id}
-                  className="p-3 rounded-lg bg-raised border border-border flex items-center justify-between text-xs font-mono"
+                  className="p-3 rounded-lg bg-raised border border-border flex items-center justify-between text-xs"
                 >
                   <div>
                     <span className="font-bold text-text-primary">{a.service}</span>
-                    <span className="text-text-muted text-[10px] block"><Link className="underline" to={'/anomalies?id=' + encodeURIComponent(a.id)}>{metricName(a.metric)} · {measurement(a.metric,a.observed)} vs {measurement(a.metric,a.baseline)}</Link></span>
+                    <span className="text-text-muted text-[10px] block"><Link className="underline" to={'/anomalies?id=' + encodeURIComponent(a.id)}>{metricName(a.metric)}, {measurement(a.metric,a.observed)} vs {measurement(a.metric,a.baseline)}</Link></span>
                   </div>
                   <span className="badge badge-warning">{a.score}σ</span>
                 </div>
@@ -248,35 +248,16 @@ export const SimulatorPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Primary Demo Runbook Guide */}
-      <div className="p-6 rounded-xl bg-surface border border-border">
-        <h3 className="font-semibold text-sm text-text-primary mb-2 flex items-center gap-2">
-          Investigation steps
-        </h3>
-        <p className="text-xs text-text-secondary leading-relaxed mb-4">
-          To observe the end-to-end distributed system behavior described in the specification:
+      <section className="py-4 border-t border-border">
+        <h2 className="font-semibold mb-2">Follow a simulated request</h2>
+        <p className="text-sm text-text-secondary leading-relaxed">
+          Choose <strong>Checkout outage</strong> to compare successful requests with later failures.
+          Find a request in the <Link to="/events" className="console-link underline">event explorer</Link> and
+          follow its trace ID across services. Check <Link to="/anomalies" className="console-link underline">anomalies</Link> for
+          changes in latency. If an <Link to="/incidents" className="console-link underline">incident</Link> opens,
+          review the affected services and evidence before acknowledging it.
         </p>
-        <ol className="space-y-2 text-xs font-mono text-text-secondary list-decimal list-inside pl-1">
-          <li>
-            <strong className="text-text-primary">Trigger Cascading Failure:</strong> Click &quot;Run Scenario&quot; with Scenario 3 selected above.
-          </li>
-          <li>
-            <strong className="text-text-primary">Watch Real-time Ingestion:</strong> Navigate to{' '}
-            <Link to="/events" className="text-accent-primary hover:underline">Events Stream</Link> to observe events processing through the pipeline.
-          </li>
-          <li>
-            <strong className="text-text-primary">Observe Anomaly Detection:</strong> Check{' '}
-            <Link to="/anomalies" className="text-accent-primary hover:underline">Anomalies</Link> as rolling z-score detectors flag latency spikes &gt; 3.0σ.
-          </li>
-          <li>
-            <strong className="text-text-primary">Inspect Correlated Incident:</strong> Go to{' '}
-            <Link to="/incidents" className="text-accent-primary hover:underline">Incidents</Link> to inspect the weighted evidence chain (Trace ID match, topology traversal).
-          </li>
-          <li>
-            <strong className="text-text-primary">Acknowledge & Resolve:</strong> Click &quot;Acknowledge Incident&quot; and &quot;Resolve Incident&quot; to test the append-only audit lifecycle.
-          </li>
-        </ol>
-      </div>
+      </section>
     </div>
   );
 };
