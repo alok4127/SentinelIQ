@@ -1,3 +1,4 @@
+import { CheckoutReplay } from './CheckoutReplay';
 import { Triage } from './Triage';
 import { measurement, metricName, Signal } from '../../components/Signals';
 import { useState, type ReactNode } from 'react';
@@ -151,6 +152,9 @@ export function DashboardPage() {
     </Feed>
 
     <Feed query={overview} resource="analytics">
+      {analytics && !overview.isError && !incidents.length &&
+        (analytics.timeSeriesLatency ?? []).filter(row => (row.samples ?? 0) > 0).length < 2 &&
+        <CheckoutReplay />}
       <dl className="overview-metrics">
         <Metric label="Throughput" value={reading(analytics?.liveEventRateRps, 'events/s')}
           detail={'Last minute, ' + (events?.toLocaleString() ?? '—') + ' in ' + timeRange} />
