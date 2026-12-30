@@ -383,3 +383,23 @@ html.reduced-motion .chart-tools .interval-play {display:none}
     background:var(--simulator-fill);color:var(--simulator-ink);border-color:var(--simulator-fill)
   }
 }
+
+/* Give the first incident and the selected time window priority over the simulator. */
+@media screen and (min-width:1024px) {
+  .operations .operations-heading h1 {font-size:clamp(1.8rem,2.65vw,2.8rem);line-height:1.1;letter-spacing:-.032em}
+  .operations .operations-update {font-size:.875rem;margin-top:.4rem}
+  .operations .health-line > a.console-link {font-weight:700;font-size:1rem}
+  .operations .priority-row:first-of-type .priority-title {
+    font-size:clamp(1.25rem,1.8vw,1.9rem);letter-spacing:-.025em;line-height:1.2;overflow-wrap:anywhere
+  }
+  .operations:has(.priority-row) .operations-actions a.console-action {
+    background:transparent;color:var(--color-text-primary);box-shadow:none;border:0;
+    font-weight:550;text-decoration:underline;text-underline-offset:4px
+  }
+  .operations .overview-metric {padding:1.1rem 1.25rem;container-type:inline-size}
+  .operations .overview-metric dt {font-size:.95rem;font-weight:550}
+  .operations .overview-value {font-variant-numeric:tabular-nums;font-size:clamp(1.25rem,14cqi,2.35rem);overflow-wrap:anywhere;line-height:1.15;letter-spacing:-.024em}
+  .operations .overview-value.text-critical {font-weight:740;color:#fff0ac}
+  .operations .overview-metric small {font-size:.82rem;line-height:1.4}
+  .operations .window-help .console-link {font-weight:650;text-underline-offset:4px}
+}
