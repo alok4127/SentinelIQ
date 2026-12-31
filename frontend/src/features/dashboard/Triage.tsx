@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Activity, Database, Layers } from 'lucide-react';
+import { Activity, Database, Layers, Server } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { elapsed, incidentName, Signal } from '../../components/Signals';
 import type { Incident, Service, SystemHealth } from '../../types';
@@ -35,7 +35,8 @@ export function Triage({ incidents, total, services, health, stale, canOperate }
       <div className="priority-label"><Signal meter value={inc.severity}/><Signal value={inc.status}/></div>
       <div>
         <Link className="priority-title" to={'/incidents/' + encodeURIComponent(inc.id)}>{incidentName(inc.title)}</Link>
-        <div className="affected">{inc.affectedServices.map(name => <Link key={name} to={'/services/' + encodeURIComponent(name)}>{name}</Link>)}</div>
+        <div className="affected">{inc.affectedServices.map(name =>
+          <Link key={name} to={'/services/' + encodeURIComponent(name)}><Server size={15} aria-hidden="true"/>{name}</Link>)}</div>
       </div>
       <div className="priority-time"><strong>{elapsed(inc.startedAt)} unresolved</strong>
         <time dateTime={inc.startedAt}>{new Date(inc.startedAt).toLocaleString()}</time>

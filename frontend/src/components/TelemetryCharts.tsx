@@ -196,6 +196,15 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
   </div>;
   const controls = <div className="chart-tools">
     <span>{interval} intervals, {visible.length} of {times.length} shown, local time</span>
+    {busy.length > 1 && <button type="button" className="interval-action interval-play"
+      onClick={() => {
+        if (replaying) {setReplaying(false);return;}
+        inspect(nextTime && cursor ? times.indexOf(cursor) : times.indexOf(busy[0]));
+        setReplaying(true);
+      }}>{replaying ? 'Stop replay' : cursor && nextTime ? 'Play from here' : 'Replay window'}</button>}
+    <details className="chart-options">
+      <summary>Chart tools</summary>
+      <div>
         {typeof document !== 'undefined' && document.fullscreenEnabled && <button type="button" className="focus-object" onClick={event=>{
           const panel = event.currentTarget.closest<HTMLElement>('.chart-section')
           if (!panel) return
@@ -204,13 +213,9 @@ export const TelemetryCharts = memo(function TelemetryCharts({ data: latest, ran
         }}><span>Focus charts</span><span>Exit focus</span></button>}
     {peak && <button type="button" className="interval-action"
       onClick={() => inspect(times.indexOf(stamp(peak)))}>Peak P95</button>}
-    {busy.length > 1 && <button type="button" className="interval-action interval-play"
-      onClick={() => {
-        if (replaying) {setReplaying(false);return;}
-        inspect(nextTime && cursor ? times.indexOf(cursor) : times.indexOf(busy[0]));
-        setReplaying(true);
-      }}>{replaying ? 'Stop replay' : cursor && nextTime ? 'Play from here' : 'Replay window'}</button>}
     {zoomable && <button onClick={() => {setReplaying(false);setFull(!full); select(undefined)}}>{full ? 'Focus on activity' : 'Show full window'}</button>}
+      </div>
+    </details>
     <button aria-pressed={!!snapshot} onClick={() => {setReplaying(false);select(undefined);setSnapshot(snapshot ? undefined : latest)}}>{snapshot ? 'Resume charts' : 'Pause charts'}</button>
   </div>;
   const table = <details className="interval-table">

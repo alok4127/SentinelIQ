@@ -169,14 +169,6 @@
 }
 :root:not(.dark) .console-header :focus-visible { outline-color:white }
 :root:not(.dark) .console-header > div:last-child > div button:focus-visible { outline-color:var(--color-text-primary) }
-:root:not(.dark) .operations .overview-metrics {
-  background-color:#922125;
-  color:#FFF9EF;
-  --color-text-secondary:#F7F5F3;
-  --color-text-muted:#D4D2D1;
-  --color-border:#BC6666;
-  --color-critical-rgb:255,230,206;
-}
 :root:not(.dark) .chart-tools {
   background:var(--color-raised);
   border-radius:9px 9px 0 0;
@@ -286,13 +278,7 @@
   .health-line[data-compact="true"][data-expanded="false"] > div > a { display:none }
   .health-line[data-compact="true"][data-expanded="true"] > div > a { flex-basis:100%; min-height:32px }
 }
-:root:not(.dark) .operations .overview-metric:first-child {border-left-color:#922125}
-:root:not(.dark) .operations .overview-metric :is(dt,small) {color:#FFE9DF}
-:root:not(.dark) .operations .overview-value {color:#FFF9EF}
-:root:not(.dark) .operations .overview-value.text-critical {color:#FFF0AC}
 :root:not(.dark) .chart-tools {background:var(--color-surface);border-bottom:1px solid var(--color-border)}
-.dark .operations .overview-metrics {background:#492025;border-color:#733438}
-.dark .operations .overview-metric {border-color:#854447}
 .dark .operations .overview-metric:first-child {border-left-color:#DF6667}
 .dark .console-header {background:#662125}
 .dark .console-header .stream-indicator {background:var(--color-surface)}
@@ -377,7 +363,6 @@ html.reduced-motion .chart-tools .interval-play {display:none}
     --simulator-ink:#321217;
   }
   :root header.console-header {background-image:linear-gradient(105deg,var(--summary-start),var(--summary-end))}
-  :root .operations dl.overview-metrics {background-image:linear-gradient(110deg,var(--summary-start),var(--summary-end))}
   main.console-background {background-image:var(--console-wash)}
   main a.console-action[href="/simulator"]:not(:hover) {
     background:var(--simulator-fill);color:var(--simulator-ink);border-color:var(--simulator-fill)
@@ -403,3 +388,25 @@ html.reduced-motion .chart-tools .interval-play {display:none}
   .operations .overview-metric small {font-size:.82rem;line-height:1.4}
   .operations .window-help .console-link {font-weight:650;text-underline-offset:4px}
 }
+
+/* Keep the active incident prominent above its supporting readings. */
+.operations .triage .priority-row:first-of-type{padding-block:1.35rem;border-inline-start:4px solid var(--chart-ink)}
+.operations .priority-row:first-of-type .priority-title{font-size:clamp(1.25rem,2vw,2rem);line-height:1.18;letter-spacing:-.03em;overflow-wrap:anywhere}
+.operations .priority-row .affected a{display:inline-flex;align-items:center;gap:.4rem;min-height:34px;overflow-wrap:anywhere}
+:root .operations dl.overview-metrics{background:var(--color-surface);color:var(--color-text-primary);border:1px solid var(--color-border);gap:0}
+.operations .overview-metrics .overview-metric{border:0;border-inline-start:1px solid var(--color-border);padding:14px 18px;min-width:0}
+.operations .overview-metrics .overview-metric:first-child{border-inline-start:3px solid var(--chart-ink)}
+.operations .overview-metrics .overview-metric :is(dt,small){color:var(--color-text-secondary)}
+.operations .overview-metrics .overview-value:not(.text-critical){color:var(--color-text-primary)}
+.operations .overview-metrics .overview-value.text-critical{color:#aa2229}
+.dark .operations .overview-metrics .overview-value.text-critical{color:#ffb9ad}
+.operations .overview-metrics .overview-value{font-size:clamp(18px,1.55vw,25px)}
+@media(max-width:760px){
+ .operations .overview-metrics .overview-metric{padding:12px}
+ .operations .overview-metrics .overview-metric:nth-child(odd){border-inline-start:0}
+ .operations .overview-metrics .overview-metric:nth-child(n+3){border-top:1px solid var(--color-border)}
+ .operations .priority-row .affected a{min-height:44px}
+}
+.chart-tools .chart-options summary {cursor:pointer;color:var(--color-info);font-weight:600;padding:.5rem 0}
+.chart-tools .chart-options[open] {order:2;flex-basis:100%;border-top:1px solid var(--color-border)}
+.chart-tools .chart-options > div {display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center}

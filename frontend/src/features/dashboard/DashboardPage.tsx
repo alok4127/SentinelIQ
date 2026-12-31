@@ -64,13 +64,19 @@ function reading(value: unknown, unit: string) {
 }
 
 export function DashboardPage() {
+  const portfolioDemo = typeof document !== 'undefined' && document.documentElement.hasAttribute('data-portfolio-demo');
   const canOperate = usePermission('OPERATE');
   const [params, setParams] = useSearchParams();
   const [pausedEvents, setPausedEvents] = useState<ReturnType<typeof useRealtimeStream>['recentEvents'] | null>(null);
   const { recentEvents, status, reconnecting, lastGap } = useRealtimeStream();
   const timeRange = windows.find(window => window === params.get('window')) ?? '1h';
 
+  const sampleEvents = useQuery({
+    enabled: portfolioDemo, queryKey: ['events', 'demo-recent'],
+    queryFn: () => api.getEvents({size: 4}), refetchInterval: 5000,
+  });
   const runtime = useQuery({
+    enabled: !portfolioDemo,
     queryKey: ['events', 'runtime-sample'],
     queryFn: () => api.getEvents({ service: 'sentineliq-backend', eventType: 'runtime_sample', size: 36 }),
     refetchInterval: 5000,
@@ -153,7 +159,7 @@ export function DashboardPage() {
 
     <Feed query={overview} resource="analytics">
       {analytics && !overview.isError && !incidents.length &&
-        (analytics.timeSeriesLatency ?? []).filter(row => (row.samples ?? 0) > 0).length < 2 &&
+        (portfolioDemo || (analytics.timeSeriesLatency ?? []).filter(row => (row.samples ?? 0) > 0).length < 2) &&
         <CheckoutReplay />}
       <dl className="overview-metrics">
         <Metric label="Throughput" value={reading(analytics?.liveEventRateRps, 'events/s')}
@@ -183,7 +189,9 @@ export function DashboardPage() {
           {anomalies.length ? <ul className="console-rows">{anomalies.map(anomaly => <li key={anomaly.id}><Link className="console-row" to={'/anomalies?id=' + encodeURIComponent(anomaly.id)}>
             <div><strong>{anomaly.service}</strong><small>{metricName(anomaly.metric)}, baseline {measurement(anomaly.metric, anomaly.baseline)}, {timeLabel(anomaly.windowEnd)}</small></div>
             <span className="row-status text-warning">{measurement(anomaly.metric, anomaly.observed)}</span></Link>
-          </li>)}</ul> : <p className="console-empty">No recent anomalies.</p>}
+          </li>)}</ul> : <div className="console-empty">No recent anomalies.
+            {canOperate && <p><Link className="console-link" to="/simulator">Simulate a checkout outage</Link> to compare payment latency with its baseline.</p>}
+          </div>}
         </Feed>
       </Panel>
 
@@ -200,7 +208,18 @@ export function DashboardPage() {
       </Panel>
 
     </div>
-    <div className="operations-grid">
+    {portfolioDemo ? <Panel title="Latest simulated events" href="/events" action="Event explorer">
+      <Feed query={sampleEvents} resource="sample events">
+        {sampleEvents.data?.content.length ? <ul className="console-rows">
+          {sampleEvents.data.content.map(event => <li key={event.eventId}>
+            <div className="console-row"><strong>{event.service}</strong>
+              <span>{event.eventType.replaceAll('_', ' ')}</span>
+              <time dateTime={event.occurredAt}>{timeLabel(event.occurredAt)}</time>
+            </div>
+          </li>)}
+        </ul> : <Link to="/simulator" className="console-link">Generate sample traffic</Link>}
+      </Feed>
+    </Panel> : <div className="operations-grid">
     <section className="runtime-overview" aria-labelledby="runtime-title">
       <div className="runtime-heading">
         <h2 id="runtime-title"><Activity size={17} aria-hidden="true" /> Backend runtime</h2>
@@ -244,7 +263,7 @@ export function DashboardPage() {
           </li>)}
         </ul> : <p className="console-empty">{pausedEvents ? 'Feed paused.' : 'Waiting for events in this session.'}</p>}
       </Panel>
-    </div>
+    </div>}
   </div>;
 }
 
