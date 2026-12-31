@@ -410,3 +410,5 @@ html.reduced-motion .chart-tools .interval-play {display:none}
 .chart-tools .chart-options summary {cursor:pointer;color:var(--color-info);font-weight:600;padding:.5rem 0}
 .chart-tools .chart-options[open] {order:2;flex-basis:100%;border-top:1px solid var(--color-border)}
 .chart-tools .chart-options > div {display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center}
+
+.chart-tools .chart-options .interval-action {display:inline-flex;align-items:center;min-height:40px}
