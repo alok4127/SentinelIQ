@@ -1,3 +1,4 @@
+import { formatThroughput } from '../../services/formatThroughput';
 import { useFilters } from '../../hooks/useFilters';
 import { QueryError } from '../../components/QueryError';
 import { formatLatency } from '../../services/formatLatency';
@@ -137,7 +138,7 @@ export const ServicesPage: React.FC = () => {
                 <div className="service-rates text-xs">
                   <div className="service-reading">
                     <span className="text-[10px] text-text-muted block">Throughput</span>
-                    <span className="font-bold text-text-primary">{svc.throughputRps} eps</span>
+                    <span className="font-bold text-text-primary">{formatThroughput(svc.throughputRps)}</span>
                   </div>
                   <div className="service-reading">
                     <span className="text-[10px] text-text-muted block">P95 Latency</span>

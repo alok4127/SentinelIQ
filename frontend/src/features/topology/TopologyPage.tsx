@@ -1,3 +1,4 @@
+import { formatThroughput } from '../../services/formatThroughput';
 import { useFilters } from '../../hooks/useFilters';
 import { incidentName } from '../../components/Signals';
 import { QueryError } from '../../components/QueryError';
@@ -19,11 +20,11 @@ interface NodeLayout {
 
 const identity = (name: string) => name.trim().toLowerCase();
 
-export function catalogGraph(services: Service[]) {
+export function catalogGraph(services: Service[], columns = 4) {
   const sorted = [...services].sort((a, b) => a.name.localeCompare(b.name));
   const nodes: NodeLayout[] = sorted.map((service, i) => ({
     id: service.id, name: service.name, tier: service.tier,
-    x: 40 + (i % 4) * 260, y: 30 + Math.floor(i / 4) * 145,
+    x: 40 + (i % columns) * 260, y: 30 + Math.floor(i / columns) * 130,
   }));
   const byName = new Map(nodes.map(node => [identity(node.name), node]));
   const edges = sorted.flatMap(service => [...new Set((service.dependencies ?? []).map(identity))]
@@ -32,6 +33,30 @@ export function catalogGraph(services: Service[]) {
       return target ? [{ from: service.name, to: target.name }] : [];
     }));
   return { nodes, edges };
+}
+
+// Route long connections through the gutters, outside other cards.
+function edgePath(from: NodeLayout, to: NodeLayout): string {
+  const right = from.x + 218;
+  const y = from.y + 35;
+  if (from.y === to.y && to.x - from.x === 260) {
+    return `M ${right} ${y} H ${to.x}`;
+  }
+  if (from.y === to.y && from.x - to.x === 260) {
+    return `M ${from.x} ${y} H ${to.x + 218}`;
+  }
+  const down = to.y > from.y;
+  if (from.x === to.x) {
+    // On phones a direct link can use the gap, leaving the side for longer paths.
+    if (Math.abs(to.y - from.y) === 130) {
+      return `M ${from.x + (down ? 100 : 118)} ${from.y + (down ? 70 : 0)} V ${to.y + (down ? 0 : 70)}`;
+    }
+    const side = down ? right : from.x;
+    const offset = (down ? 1 : -1) * (12 + 5 * ((from.y - 30) / 130 % 4));
+    return `M ${side} ${y} h ${offset} V ${to.y + 35} H ${side}`;
+  }
+  const lane = to.y + (down ? -26 : 96);
+  return `M ${right} ${y} h 20 V ${lane} H ${to.x + 109} V ${to.y + (down ? 0 : 70)}`;
 }
 
 export const TopologyPage: React.FC = () => {
@@ -51,7 +76,18 @@ export const TopologyPage: React.FC = () => {
   });
 
   const activeIncidents = (incidents?.content ?? []).filter(inc => inc.status !== 'RESOLVED');
-  const { nodes, edges } = catalogGraph(services ?? []);
+  const [canvas, setCanvas] = useState<HTMLDivElement | null>(null);
+  const [capacity, setCapacity] = useState(4);
+  React.useEffect(() => {
+    if (!canvas || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      setCapacity(Math.max(1, Math.min(4, Math.floor(entry.contentRect.width / 230))));
+    });
+    observer.observe(canvas);
+    return () => observer.disconnect();
+  }, [canvas]);
+  const columns = Math.min(capacity, services?.length || 1);
+  const { nodes, edges } = catalogGraph(services ?? [], columns);
   const affectedServicesSet = new Set<string>();
   activeIncidents.forEach((inc) => inc.affectedServices?.forEach((s) => affectedServicesSet.add(identity(s))));
 
@@ -110,12 +146,12 @@ export const TopologyPage: React.FC = () => {
       {/* Main Canvas & Details Split */}
       <div className="flex-1 grid grid-cols-1 xl:grid-cols-4 gap-6 min-h-0">
         {/* Interactive SVG Canvas */}
-        <div className="xl:col-span-3 rounded-xl bg-surface border border-border overflow-auto relative p-4">
+        <div ref={setCanvas} className="xl:col-span-3 min-w-0 rounded-xl bg-surface border border-border overflow-auto relative p-4">
           <div
-            className="min-w-[760px] transition-[width] duration-150"
-            style={{ width: `${zoom * 100}%`, minWidth: 760 * zoom }}
+            className="transition-[width] duration-150"
+            style={{ width: `${zoom * 100}%` }}
           >
-            <svg viewBox={`0 0 1080 ${Math.max(250, Math.ceil(nodes.length / 4) * 145)}`} className="w-full">
+            <svg viewBox={`0 0 ${columns * 260 + 40} ${Math.max(1, Math.ceil(nodes.length / columns)) * 130}`} className="w-full">
               <defs>
                 <marker
                   id="arrow"
@@ -154,9 +190,7 @@ export const TopologyPage: React.FC = () => {
                 return (
                   <g key={`${edge.from}->${edge.to}`}>
                     <path
-                      d={`M ${source.x + 85} ${source.y + 35} C ${source.x + 140} ${source.y + 35}, ${
-                        target.x - 40
-                      } ${target.y + 35}, ${target.x} ${target.y + 35}`}
+                      d={edgePath(source, target)}
                       fill="none"
                       stroke={isAffectedEdge ? 'var(--color-critical)' : 'var(--color-text-muted)'}
                       strokeWidth={isAffectedEdge ? 2.5 : 1.5}
@@ -256,7 +290,7 @@ export const TopologyPage: React.FC = () => {
                 </div>
                 <div className="flex justify-between py-1 border-b border-border/50">
                   <span className="text-text-muted">Throughput:</span>
-                  <span className="text-text-primary font-bold">{activeNodeData.throughputRps} eps</span>
+                  <span className="text-text-primary font-bold">{formatThroughput(activeNodeData.throughputRps)}</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-border/50">
                   <span className="text-text-muted">P50 / P95:</span>

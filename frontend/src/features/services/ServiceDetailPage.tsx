@@ -1,3 +1,4 @@
+import { formatThroughput } from '../../services/formatThroughput';
 import { ServiceLinks, metricName } from '../../components/Signals';
 import { QueryError } from '../../components/QueryError';
 import { formatLatency } from '../../services/formatLatency';
@@ -109,7 +110,7 @@ export const ServiceDetailPage: React.FC = () => {
         </div>
         <div className="reading">
           <span className="text-xs text-text-muted">Throughput</span>
-          <div className="text-2xl font-bold text-text-primary mt-1">{service.throughputRps} eps</div>
+          <div className="text-2xl font-bold text-text-primary mt-1">{formatThroughput(service.throughputRps)}</div>
           <span className="text-[11px] text-text-muted">Ingestion rate across replicas</span>
         </div>
       </div>
