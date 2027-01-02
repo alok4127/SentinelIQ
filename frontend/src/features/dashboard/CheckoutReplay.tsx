@@ -26,7 +26,8 @@ export function CheckoutReplay() {
       })}
     </div>
     <footer>
-      <p role="status"><span key={step}>{steps[step][2]}</span></p>
+      <p role="status"><span key={step}><b>{step+1} of {steps.length} · {steps[step][0]}</b> — {steps[step][2]}</span></p>
+      <button type="button" className="console-link" disabled={step === 0} onClick={() => setStep(step - 1)}>← Previous step</button>
       <button type="button" className="console-link" onClick={() => setStep((step + 1) % steps.length)}>
         {step === steps.length - 1 ? 'Restart trace' : 'Next step →'}
       </button>

@@ -32,3 +32,5 @@
  .checkout-replay summary small {display:block;margin:5px 0 0 1rem}
  .checkout-replay .request-stages button {min-height:48px}
 }
+.checkout-replay footer button:disabled {opacity:.6;cursor:default;text-decoration:none}
+.checkout-replay footer button {min-height:44px}
